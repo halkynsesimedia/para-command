@@ -61,10 +61,12 @@ export class NewProjectModal extends Modal {
 			type: 'date',
 		});
 
-		// Live resurfacing section (Resources + Archive)
-		const selectedLinks = new Map<string, string>(); // path -> basename
-		for (const ref of this.options.initialLinks ?? []) {
-			selectedLinks.set(ref.path, ref.basename);
+		// Live resurfacing section (Resources + Archive + initial pinned references)
+		const initialRefs = this.options.initialLinks ?? [];
+		const selectedLinks = new Map<string, string>(); // path -> wiki link target
+		for (const ref of initialRefs) {
+			const linkTarget = ref.path.endsWith('.md') ? ref.basename : ref.path;
+			selectedLinks.set(ref.path, linkTarget);
 		}
 		const resurfaceBox = contentEl.createDiv({ cls: 'para-rescue-box is-hidden' });
 		const snap = this.plugin.index.snapshot();
@@ -76,7 +78,12 @@ export class NewProjectModal extends Modal {
 				area: areaInput.value,
 				limit: 4,
 			});
-			if (resources.length === 0 && archives.length === 0) {
+			const pinnedOnly = initialRefs.filter(
+				(ref) =>
+					!resources.some((r) => r.path === ref.path) &&
+					!archives.some((a) => a.path === ref.path),
+			);
+			if (pinnedOnly.length === 0 && resources.length === 0 && archives.length === 0) {
 				resurfaceBox.addClass('is-hidden');
 				return;
 			}
@@ -86,6 +93,23 @@ export class NewProjectModal extends Modal {
 				text: 'Boş sayfadan başlama — ilgili kaynaklar ve arşiv',
 			});
 			const list = resurfaceBox.createDiv({ cls: 'para-rescue-list' });
+
+			for (const ref of pinnedOnly) {
+				const linkTarget = ref.path.endsWith('.md') ? ref.basename : ref.path;
+				const row = list.createEl('label', { cls: 'para-rescue-item' });
+				const cb = row.createEl('input', { attr: { type: 'checkbox' } });
+				cb.checked = selectedLinks.has(ref.path);
+				cb.addEventListener('change', () => {
+					if (cb.checked) selectedLinks.set(ref.path, linkTarget);
+					else selectedLinks.delete(ref.path);
+				});
+				const info = row.createSpan({ cls: 'para-rescue-info' });
+				info.createSpan({ cls: 'para-rescue-name', text: ref.basename });
+				info.createSpan({
+					cls: 'para-meta-text',
+					text: 'Seçili referans',
+				});
+			}
 
 			for (const res of resources) {
 				const row = list.createEl('label', { cls: 'para-rescue-item' });

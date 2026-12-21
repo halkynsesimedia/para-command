@@ -326,14 +326,26 @@ export class ParaActions {
 		for (const path of rescueList) {
 			const rFile = this.app.vault.getAbstractFileByPath(path);
 			if (!(rFile instanceof TFile) || rFile.path === file.path) continue;
-			await this.patch(rFile, {
-				type: undefined,
-				project: undefined,
-				para: 'resource',
-				status: 'active',
-				area: options.areaLink ? `[[${options.areaLink}]]` : undefined,
-			});
-			await this.moveFile(rFile, joinPath(this.folders.resources, rFile.name));
+			if (rFile.extension === 'md') {
+				await this.patch(rFile, {
+					type: undefined,
+					project: undefined,
+					para: 'resource',
+					status: 'active',
+					area: options.areaLink ? `[[${options.areaLink}]]` : undefined,
+				});
+				await this.moveFile(rFile, joinPath(this.folders.resources, rFile.name));
+			} else {
+				const areaDir = options.areaLink ? sanitizeName(options.areaLink) : '';
+				const targetDir = areaDir
+					? joinPath(this.folders.resources, areaDir)
+					: this.folders.resources;
+				await this.moveAttachmentToFolder(
+					rFile,
+					targetDir,
+					`Kaynaklara kurtarıldı: ${rFile.name}`,
+				);
+			}
 			rescued++;
 		}
 

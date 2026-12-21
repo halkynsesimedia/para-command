@@ -68,7 +68,10 @@ export class CloseProjectModal extends Modal {
 					else selectedRescue.delete(f.path);
 				});
 				const info = row.createSpan({ cls: 'para-rescue-info' });
-				info.createSpan({ cls: 'para-rescue-name', text: f.basename });
+				info.createSpan({
+					cls: 'para-rescue-name',
+					text: f.extension === 'md' ? f.basename : f.name,
+				});
 				const rel = f.path.replace(`${this.project.parent}/`, '');
 				if (rel !== f.name) {
 					info.createSpan({ cls: 'para-meta-text', text: rel });

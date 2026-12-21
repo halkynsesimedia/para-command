@@ -4600,3 +4600,90 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	letter-spacing: 0.05em;
 	padding: 2px 7px;
 }
+
+/* --------------------------------------------------------------------------
+ * UI Consistency & Polish Pass (KPI cards, form bar heights, dark pickers,
+ * active doing rows, danger ghost buttons, stepper circles)
+ * ------------------------------------------------------------------------ */
+
+/* KPI metric boxes on ProjectDetailView & AreaDetailView */
+.para-ui.para-ui.para-ui .para-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 13px 16px;
+	background-color: #111113;
+	border: 1px solid rgba(255, 255, 255, 0.075);
+	border-radius: 16px;
+}
+
+/* All native date/time/number inputs render dark picker icons */
+.para-ui.para-ui.para-ui .para-input {
+	color-scheme: dark;
+}
+
+/* Matched 32px control height across inline toolbars & quick-edit rows */
+.para-ui.para-ui.para-ui .para-btn.para-btn-sm {
+	min-height: 32px;
+	padding: 0 14px;
+}
+
+.para-ui.para-ui.para-ui .para-select-mini,
+.para-ui.para-ui.para-ui .para-num-mini,
+.para-ui.para-ui.para-ui .para-date-mini {
+	height: 32px;
+	min-height: 32px;
+}
+
+/* Matched 36px height on outcome/standard save rows & modal inline preset rows */
+.para-ui.para-ui.para-ui .para-outcome-row .para-input,
+.para-ui.para-ui.para-ui .para-modal-inline-row .para-input {
+	min-height: 34px;
+	padding: 6px 14px;
+}
+
+.para-ui.para-ui.para-ui .para-outcome-row .para-btn {
+	min-height: 34px;
+	padding: 0 16px;
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-modal-inline-row .para-input[type="date"],
+.para-ui.para-ui.para-ui .para-modal-inline-row .para-input[type="time"] {
+	flex: 0 1 155px;
+	min-width: 128px;
+}
+
+.para-ui.para-ui.para-ui .para-modal-inline-row .para-input[type="number"] {
+	flex: 0 1 96px;
+	min-width: 82px;
+}
+
+/* Destructive ghost button hover feedback */
+.para-ui.para-ui.para-ui .para-btn.para-btn-danger-ghost:hover:not(:disabled) {
+	border-color: rgba(255, 59, 48, 0.48);
+	background-color: rgba(255, 59, 48, 0.12);
+	color: #ff6b61;
+}
+
+/* Active `doing` task highlight on Today agenda */
+.para-ui.para-ui.para-ui .para-agenda-row.para-agenda-row-doing {
+	background-color: rgba(255, 59, 48, 0.045);
+	box-shadow: inset 2px 0 0 var(--para-accent);
+}
+
+/* Focus Map inspector header alignment */
+.para-ui.para-ui.para-ui .para-inspector-title-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+/* Weekly Review stepper circle badge alignment */
+.para-ui.para-ui.para-ui .para-step-num {
+	box-sizing: border-box;
+	padding-bottom: 1.5px;
+	line-height: 1;
+	font-variant-numeric: normal;
+}
