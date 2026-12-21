@@ -889,8 +889,9 @@ body.mod-macos.is-hidden-frameless.para-dock-seamless .para-ui.para-ui.para-ui .
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	text-align: center;
 	min-width: 20px;
-	height: 19px;
+	height: 20px;
 	padding: 0 6px;
 	border-radius: 999px;
 	background-color: var(--para-elevated);
@@ -898,6 +899,7 @@ body.mod-macos.is-hidden-frameless.para-dock-seamless .para-ui.para-ui.para-ui .
 	color: var(--para-muted);
 	font-size: 11px;
 	font-weight: 600;
+	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -910,15 +912,18 @@ body.mod-macos.is-hidden-frameless.para-dock-seamless .para-ui.para-ui.para-ui .
 .para-ui.para-ui.para-ui .para-chip {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
+	text-align: center;
 	gap: 4px;
-	padding: 2px 8px;
+	min-height: 22px;
+	padding: 0 9px;
 	border-radius: 999px;
 	background-color: var(--para-elevated);
 	border: 1px solid var(--para-border);
 	color: var(--para-muted);
 	font-size: 11px;
 	font-weight: 600;
-	line-height: 1.35;
+	line-height: 1;
 }
 
 .para-ui.para-ui.para-ui .para-chip.para-chip-warn {
@@ -995,14 +1000,16 @@ body.mod-macos.is-hidden-frameless.para-dock-seamless .para-ui.para-ui.para-ui .
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	text-align: center;
 	min-width: 18px;
-	height: 17px;
+	height: 18px;
 	padding: 0 5px;
 	border-radius: 999px;
 	background-color: var(--para-elevated);
 	color: var(--para-muted);
 	font-size: 11px;
 	font-weight: 650;
+	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -3224,11 +3231,13 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	height: 17px;
+	text-align: center;
+	height: 18px;
 	padding: 0 5px;
 	border-radius: 4px;
 	font-size: 10px;
 	font-weight: 800;
+	line-height: 1;
 	letter-spacing: 0.03em;
 	flex-shrink: 0;
 }
@@ -3572,10 +3581,13 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 .para-search-tag {
 	display: inline-flex;
 	align-items: center;
-	padding: 1px 6px;
+	justify-content: center;
+	min-height: 18px;
+	padding: 0 7px;
 	border-radius: 999px;
 	font-size: 10px;
 	font-weight: 700;
+	line-height: 1;
 	letter-spacing: 0.03em;
 	background-color: rgba(255, 255, 255, 0.08);
 	color: var(--text-muted);
