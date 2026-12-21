@@ -4341,7 +4341,7 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
  * Outer containers -> calm soft rounded rectangles matching Dot Widgets.
  * ------------------------------------------------------------------------ */
 
-/* Buttons -> balanced symmetric capsules */
+/* Buttons -> spacious, balanced symmetric capsules */
 .para-ui.para-ui.para-ui .para-btn {
 	box-sizing: border-box;
 	display: inline-flex;
@@ -4349,18 +4349,24 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	justify-content: center;
 	text-align: center;
 	line-height: 1.2;
+	gap: 8px;
+	min-height: 38px;
 	border-radius: 999px;
-	padding: 8px 18px;
+	padding: 10px 22px;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-sm {
+	min-height: 34px;
 	border-radius: 999px;
-	padding: 5px 13px;
+	padding: 7px 17px;
+	gap: 6px;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-lg {
+	min-height: 46px;
 	border-radius: 999px;
-	padding: 11px 26px;
+	padding: 13px 30px;
+	gap: 9px;
 }
 
 .para-ui.para-ui.para-ui .para-preset-pill,
@@ -4377,16 +4383,30 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	line-height: 1.2;
 }
 
-/* Numeric count circles -> true circle for 1-digit + digit baseline balance */
+.para-ui.para-ui.para-ui .para-preset-pill {
+	padding: 7px 15px;
+}
+
+.para-ui.para-ui.para-ui .para-capture-mode {
+	padding: 6px 13px;
+}
+
+.para-ui.para-ui.para-ui .para-subtab {
+	min-height: 42px;
+	padding: 10px 15px;
+	gap: 8px;
+}
+
+/* Numeric count circles -> roomier 22x22 circle + digit baseline balance */
 .para-ui.para-ui.para-ui .para-subtab-count,
 .para-ui.para-ui.para-ui .para-badge {
 	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 20px;
-	height: 20px;
-	padding: 0 5px 1.5px;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 7px 1.5px;
 	border-radius: 999px;
 	line-height: 1;
 	font-variant-numeric: normal;
@@ -4418,6 +4438,11 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	line-height: 1.2;
 }
 
+.para-ui.para-ui.para-ui .para-chip {
+	min-height: 24px;
+	padding: 4px 11px;
+}
+
 .para-ui.para-ui.para-ui .para-btn.para-btn-primary,
 .para-ui.para-ui.para-ui .para-btn.para-btn-crimson {
 	box-shadow: 0 4px 16px -6px rgba(255, 59, 48, 0.55);
@@ -4432,7 +4457,8 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 }
 
 .para-ui.para-ui.para-ui .para-week-today-btn {
-	padding: 0 13px;
+	min-height: 34px;
+	padding: 0 16px;
 }
 
 /* Circular icon-only micro buttons */
@@ -4473,21 +4499,22 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 /* Capsule capture bar, search boxes, mini selects & single-line inputs */
 .para-ui.para-ui.para-ui .para-capture-bar {
 	border-radius: 999px;
-	padding: 6px 6px 6px 18px;
+	padding: 8px 8px 8px 20px;
 	background-color: #111113;
 	border-color: rgba(255, 255, 255, 0.075);
 }
 
 .para-ui.para-ui.para-ui .para-add-task-bar {
-	border-radius: 18px;
-	padding: 8px 10px 8px 16px;
+	border-radius: 20px;
+	padding: 10px 12px 10px 18px;
 	background-color: #111113;
 	border-color: rgba(255, 255, 255, 0.075);
 }
 
 .para-ui.para-ui.para-ui .para-search-box {
+	min-height: 40px;
 	border-radius: 999px;
-	padding: 0 10px 0 15px;
+	padding: 0 12px 0 18px;
 	background-color: #111113;
 	border-color: rgba(255, 255, 255, 0.075);
 }
@@ -4496,17 +4523,19 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 .para-ui.para-ui.para-ui .para-num-mini,
 .para-ui.para-ui.para-ui .para-date-mini {
 	border-radius: 999px;
-	padding-left: 12px;
-	padding-right: 12px;
+	padding-left: 14px;
+	padding-right: 14px;
 }
 
 .para-ui.para-ui.para-ui .para-select-mini {
-	padding-right: 28px;
+	padding-right: 30px;
+	background-position: right 10px center;
 }
 
 .para-ui.para-ui.para-ui .para-input:not(.para-textarea) {
+	min-height: 38px;
 	border-radius: 999px;
-	padding: 9px 15px;
+	padding: 10px 17px;
 }
 
 .para-ui.para-ui.para-ui .para-textarea {
@@ -4611,7 +4640,7 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	padding: 13px 16px;
+	padding: 16px 18px;
 	background-color: #111113;
 	border: 1px solid rgba(255, 255, 255, 0.075);
 	border-radius: 16px;
@@ -4622,29 +4651,24 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	color-scheme: dark;
 }
 
-/* Matched 32px control height across inline toolbars & quick-edit rows */
-.para-ui.para-ui.para-ui .para-btn.para-btn-sm {
-	min-height: 32px;
-	padding: 0 14px;
-}
-
+/* Matched 34px control height across inline toolbars & quick-edit rows */
 .para-ui.para-ui.para-ui .para-select-mini,
 .para-ui.para-ui.para-ui .para-num-mini,
 .para-ui.para-ui.para-ui .para-date-mini {
-	height: 32px;
-	min-height: 32px;
+	height: 34px;
+	min-height: 34px;
 }
 
 /* Matched 36px height on outcome/standard save rows & modal inline preset rows */
 .para-ui.para-ui.para-ui .para-outcome-row .para-input,
 .para-ui.para-ui.para-ui .para-modal-inline-row .para-input {
-	min-height: 34px;
-	padding: 6px 14px;
+	min-height: 36px;
+	padding: 8px 16px;
 }
 
 .para-ui.para-ui.para-ui .para-outcome-row .para-btn {
-	min-height: 34px;
-	padding: 0 16px;
+	min-height: 36px;
+	padding: 8px 19px;
 	flex-shrink: 0;
 }
 
