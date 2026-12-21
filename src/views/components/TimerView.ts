@@ -194,7 +194,7 @@ export function renderTimerView(
 		const isBreak = st.phase === 'shortBreak' || st.phase === 'longBreak';
 		const ratio = remainingRatioAt(st, ts);
 		const litTicks = Math.round(ratio * TICK_COUNT);
-		const activeColor = isBreak ? '#22c55e' : '#ff3b30';
+		const activeColor = isBreak ? '#26c485' : '#ff5a1f';
 
 		for (let i = 0; i < ticks.length; i++) {
 			const tick = ticks[i];
@@ -243,7 +243,7 @@ function renderTickRing(parent: HTMLElement): SVGLineElement[] {
 				y1: y1.toFixed(2),
 				x2: x2.toFixed(2),
 				y2: y2.toFixed(2),
-				stroke: '#ff3b30',
+				stroke: '#ff5a1f',
 				'stroke-width': i % 12 === 0 ? '4' : '3',
 				'stroke-linecap': 'round',
 			},

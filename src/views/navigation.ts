@@ -171,10 +171,10 @@ const PROJECT_DOT_COLORS = [
 ] as const;
 
 export function projectDotColor(name: string, isStuck = false): string {
-	if (isStuck) return '#ff3b30';
+	if (isStuck) return '#ff5a1f';
 	let hash = 0;
 	for (let i = 0; i < name.length; i++) {
 		hash = (hash * 31 + name.charCodeAt(i)) | 0;
 	}
-	return PROJECT_DOT_COLORS[Math.abs(hash) % PROJECT_DOT_COLORS.length] ?? '#ff3b30';
+	return PROJECT_DOT_COLORS[Math.abs(hash) % PROJECT_DOT_COLORS.length] ?? '#ff5a1f';
 }

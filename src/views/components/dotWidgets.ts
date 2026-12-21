@@ -563,7 +563,7 @@ export interface MoodMatrixInput {
  * Ambient 32×7 Canvas dot-matrix field next to the `BUGÜN.` headline:
  * - Calm day (no open/done/focus): quiet neutral gray wave
  * - Productive day (completed tasks / focus minutes): emerald (`#22c55e`) & white dots blossom
- * - Heavy / overdue day (many open to-dos or overdue): crimson (`#ff3b30`) dots multiply
+ * - Heavy / overdue day (many open to-dos or overdue): signal orange (`#ff5a1f`) dots multiply
  */
 export function renderHeroDotMatrix(
 	parent: HTMLElement,
@@ -687,7 +687,7 @@ export function renderHeroDotMatrix(
 				let color = '#52525b';
 				let radius = 2.6;
 				if (role === 'red') {
-					color = '#ff3b30';
+					color = '#ff5a1f';
 					radius = 2.95;
 				} else if (role === 'green') {
 					color = '#22c55e';

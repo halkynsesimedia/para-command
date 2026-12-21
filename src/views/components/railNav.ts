@@ -62,7 +62,7 @@ export function renderNavigationRail(
 			cy: '8',
 			r: '5.5',
 			fill: 'none',
-			stroke: '#ff3b30',
+			stroke: '#ff5a1f',
 			'stroke-width': '2',
 		},
 	});
@@ -72,7 +72,7 @@ export function renderNavigationRail(
 			cy: '8',
 			r: '5.5',
 			fill: 'none',
-			stroke: '#ff3b30',
+			stroke: '#ff5a1f',
 			'stroke-width': '2',
 		},
 	});

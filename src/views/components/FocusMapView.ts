@@ -145,12 +145,12 @@ export function renderFocusMapView(
 		const dot = statLine.createSpan({ cls: 'para-map-pill-dot' });
 		dot.setCssStyles({
 			backgroundColor: isSelected
-				? '#ff3b30'
+				? '#ff5a1f'
 				: node.cluster.spent > 0
 					? '#f59e0b'
 					: 'transparent',
 			borderColor: isSelected
-				? '#ff3b30'
+				? '#ff5a1f'
 				: node.cluster.spent > 0
 					? '#f59e0b'
 					: '#71717a',

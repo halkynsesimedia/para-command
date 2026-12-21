@@ -12,11 +12,11 @@ export const VX = PAD;
 export const VY = 80;
 export const NEVER = -1e9;
 
-export const ACC_FALLBACK = '#ff3b30';
-export const WH = '#ededef';
-export const DIM = '#71717a';
-export const OFF = '#1d1d22';
-export const GRID = '#27272e';
+export const ACC_FALLBACK = '#ff5a1f';
+export const WH = '#f2f2ef';
+export const DIM = '#85858e';
+export const OFF = '#2b2b31';
+export const GRID = '#36363e';
 
 const GLYPHS: Record<string, readonly string[]> = {
 	'0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
