@@ -3,15 +3,16 @@ import type ParaCommandPlugin from '../main';
 import { todayISO } from '../utils/dates';
 import { renderAreaDetailView } from './components/AreaDetailView';
 import {
+	renderAreasView,
+	type AreasViewState,
+} from './components/AreasView';
+import {
 	renderFocusMapView,
 	type FocusMapState,
 } from './components/FocusMapView';
 import { renderHealthView } from './components/HealthView';
 import { renderInboxView } from './components/InboxView';
-import {
-	renderArchiveView,
-	renderAreasView,
-} from './components/ParaListView';
+import { renderArchiveView } from './components/ParaListView';
 import { renderPlannerView } from './components/PlannerView';
 import { renderProjectDetailView } from './components/ProjectDetailView';
 import { renderProjectsView } from './components/ProjectsView';
@@ -39,6 +40,10 @@ export class ParaDashboardView extends ItemView {
 	private selectedDay: string = todayISO();
 	private todaySubTab: TodaySubTab = 'agenda';
 	private plannerFilter = '';
+	private areasState: AreasViewState = {
+		query: '',
+		filter: 'all',
+	};
 	private resourcesState: ResourcesViewState = {
 		query: '',
 		format: 'all',
@@ -265,7 +270,19 @@ export class ParaDashboardView extends ItemView {
 				if (selectedArea) {
 					renderAreaDetailView(inner, this.plugin, snap, selectedArea);
 				} else {
-					renderAreasView(inner, this.plugin, snap);
+					renderAreasView(
+						inner,
+						this.plugin,
+						snap,
+						this.areasState,
+						(patch) => {
+							this.areasState = { ...this.areasState, ...patch };
+							this.render();
+						},
+						(q) => {
+							this.areasState = { ...this.areasState, query: q };
+						},
+					);
 				}
 				break;
 			}

@@ -1,4 +1,5 @@
 import {
+	allAreaNames,
 	archiveCount,
 	inboxCount,
 	overdueTasks,
@@ -133,7 +134,7 @@ export function getNavBadge(
 			return { text: String(wip.active), accent: wip.over || stuck > 0 };
 		}
 		case 'areas': {
-			const count = snap.containers.filter((c) => c.para === 'area').length;
+			const count = allAreaNames(snap).length;
 			return count > 0 ? { text: String(count), accent: false } : null;
 		}
 		case 'resources': {

@@ -1,6 +1,6 @@
 import {
 	activeProjects,
-	areas,
+	allAreaNames,
 	completedOnDay,
 	completedStreak,
 	inboxCount,
@@ -68,7 +68,7 @@ export function renderDotWidgetStrip(
 
 	const paraCounts = [
 		{ label: 'Proje', count: activeProjects(snap).length },
-		{ label: 'Alan', count: areas(snap).length },
+		{ label: 'Alan', count: allAreaNames(snap).length },
 		{ label: 'Kaynak', count: resourcesCount(snap) },
 		{ label: 'Inbox', count: inboxCount(snap) },
 	];

@@ -4942,3 +4942,64 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	flex-wrap: wrap;
 	gap: 8px;
 }
+
+/* --------------------------------------------------------------------------
+ * Upgraded Areas Command Hub (Dual Create Bar & Split Area Vitality Cards)
+ * ------------------------------------------------------------------------ */
+
+.para-ui.para-ui.para-ui .para-area-create-bar {
+	gap: 10px;
+}
+
+.para-ui.para-ui.para-ui .para-area-create-name {
+	flex: 1 1 200px;
+}
+
+.para-ui.para-ui.para-ui .para-area-create-std {
+	flex: 1.2 1 240px;
+	padding-left: 14px;
+	border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.para-ui.para-ui.para-ui .para-area-card-neglected {
+	border-color: rgba(255, 59, 48, 0.28);
+}
+
+.para-ui.para-ui.para-ui .para-area-standard-line {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 12.5px;
+	line-height: 1.4;
+	color: var(--para-muted);
+	margin-top: -2px;
+	padding-bottom: 4px;
+}
+
+.para-ui.para-ui.para-ui .para-area-standard-line.para-area-standard-empty {
+	color: var(--para-dim);
+	font-style: italic;
+}
+
+.para-ui.para-ui.para-ui .para-area-std-icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--para-accent-soft);
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-area-standard-empty .para-area-std-icon {
+	color: var(--para-dim);
+}
+
+.para-ui.para-ui.para-ui .para-area-std-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-area-card-pills {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
