@@ -45,7 +45,6 @@ export class ParaDashboardView extends ItemView {
 		distill: 'all',
 		area: 'all',
 		groupByArea: false,
-		layout: 'list',
 	};
 	private archiveQuery = '';
 	private reviewStep = 0;

@@ -272,7 +272,27 @@ export function unassignedTasks(snap: ParaSnapshot): TaskItem[] {
 }
 
 export function inboxCount(snap: ParaSnapshot): number {
-	return inboxNotes(snap).length + unassignedTasks(snap).length;
+	return (
+		inboxNotes(snap).length +
+		unassignedTasks(snap).length +
+		attachmentsInPara(snap, 'inbox').length
+	);
+}
+
+/** Total resources count including both Markdown notes and non-Markdown files. */
+export function resourcesCount(snap: ParaSnapshot): number {
+	return (
+		snap.containers.filter((c) => c.para === 'resource').length +
+		attachmentsInPara(snap, 'resource').length
+	);
+}
+
+/** Total archive count including both Markdown notes and non-Markdown files. */
+export function archiveCount(snap: ParaSnapshot): number {
+	return (
+		snap.containers.filter((c) => c.para === 'archive').length +
+		attachmentsInPara(snap, 'archive').length
+	);
 }
 
 // ---------------------------------------------------------------------------

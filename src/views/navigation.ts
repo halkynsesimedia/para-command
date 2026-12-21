@@ -1,6 +1,8 @@
 import {
+	archiveCount,
 	inboxCount,
 	overdueTasks,
+	resourcesCount,
 	stuckProjects,
 	tasksForDay,
 	wipState,
@@ -135,11 +137,11 @@ export function getNavBadge(
 			return count > 0 ? { text: String(count), accent: false } : null;
 		}
 		case 'resources': {
-			const count = snap.containers.filter((c) => c.para === 'resource').length;
+			const count = resourcesCount(snap);
 			return count > 0 ? { text: String(count), accent: false } : null;
 		}
 		case 'archive': {
-			const count = snap.containers.filter((c) => c.para === 'archive').length;
+			const count = archiveCount(snap);
 			return count > 0 ? { text: String(count), accent: false } : null;
 		}
 		case 'planner': {

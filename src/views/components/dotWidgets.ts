@@ -4,6 +4,7 @@ import {
 	completedOnDay,
 	completedStreak,
 	inboxCount,
+	resourcesCount,
 	tasksForDay,
 	weeklyActivity,
 	type DayActivity,
@@ -68,7 +69,7 @@ export function renderDotWidgetStrip(
 	const paraCounts = [
 		{ label: 'Proje', count: activeProjects(snap).length },
 		{ label: 'Alan', count: areas(snap).length },
-		{ label: 'Kaynak', count: snap.containers.filter((c) => c.para === 'resource').length },
+		{ label: 'Kaynak', count: resourcesCount(snap) },
 		{ label: 'Inbox', count: inboxCount(snap) },
 	];
 

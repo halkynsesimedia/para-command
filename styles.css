@@ -4716,6 +4716,14 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
  * Multi-Format Resources Hub (Drag-Drop, Format Axis, Thumbnails & Card Grid)
  * ------------------------------------------------------------------------ */
 
+html body .para-ui.para-ui.para-ui .is-hidden {
+	display: none;
+}
+
+.para-ui.para-ui.para-ui .para-res-subsection + .para-res-subsection {
+	margin-top: 22px;
+}
+
 .para-ui.para-ui.para-ui .para-res-create-bar.para-res-drop-active {
 	border-color: var(--para-accent);
 	background-color: rgba(255, 59, 48, 0.08);
@@ -4876,6 +4884,7 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	font-weight: 680;
 	text-align: left;
 	line-height: 1.35;
+	overflow-wrap: anywhere;
 	word-break: break-word;
 	transition: color 120ms ease;
 }

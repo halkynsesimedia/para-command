@@ -32,8 +32,6 @@ import {
 	type ResourceFormatFilter,
 } from './resourceWidgets';
 
-export type ResourceViewLayout = 'list' | 'grid';
-
 export interface ResourcesViewState {
 	query: string;
 	format: ResourceFormatFilter;
@@ -41,7 +39,6 @@ export interface ResourcesViewState {
 	/** `'all'`, `'none'` (unlinked), or exact area name (case-insensitive match). */
 	area: string;
 	groupByArea: boolean;
-	layout: ResourceViewLayout;
 }
 
 /**
@@ -208,24 +205,6 @@ export function renderResourcesView(
 			onStateChange({ area: areaSelect.value });
 		});
 
-		// List vs Visual Card Gallery toggle
-		const layoutToggle = rightControls.createEl('button', {
-			cls:
-				state.layout === 'grid'
-					? 'para-btn para-btn-sm para-btn-selected'
-					: 'para-btn para-btn-sm para-btn-ghost',
-			attr: {
-				type: 'button',
-				title: state.layout === 'grid' ? 'Liste görünümüne geç' : 'Kart / galeri görünümüne geç',
-			},
-		});
-		const lIcon = layoutToggle.createSpan({ cls: 'para-btn-icon' });
-		setIcon(lIcon, state.layout === 'grid' ? 'layout-grid' : 'rows-3');
-		layoutToggle.createSpan({ text: state.layout === 'grid' ? 'Kart' : 'Liste' });
-		layoutToggle.addEventListener('click', () => {
-			onStateChange({ layout: state.layout === 'grid' ? 'list' : 'grid' });
-		});
-
 		// Flat vs Grouped-by-Area toggle
 		const groupToggle = rightControls.createEl('button', {
 			cls: state.groupByArea
@@ -233,7 +212,7 @@ export function renderResourcesView(
 				: 'para-btn para-btn-sm para-btn-ghost',
 			attr: {
 				type: 'button',
-				title: state.groupByArea ? 'Düz listeye geç' : 'Alana göre grupla',
+				title: state.groupByArea ? 'Düz görünüme geç' : 'Alana göre grupla',
 			},
 		});
 		const gIcon = groupToggle.createSpan({ cls: 'para-btn-icon' });
@@ -343,16 +322,26 @@ export function renderResourcesView(
 			return;
 		}
 
+		// Hybrid renderer: Media/Documents ALWAYS render as visual Cards;
+		// Markdown Notes ALWAYS render as clean List rows.
 		const renderBucketItems = (
 			host: HTMLElement,
 			notes: readonly ContainerItem[],
 			files: readonly AttachmentItem[],
+			showSubHeaders: boolean,
 		): void => {
-			if (state.layout === 'grid') {
-				const grid = host.createDiv({ cls: 'para-res-card-grid' });
-				for (const res of notes) {
-					renderResourceNoteCard(grid, plugin, res, usageMap.get(res.path) ?? 0);
+			const bothPresent = notes.length > 0 && files.length > 0;
+
+			if (files.length > 0) {
+				const mediaWrap = bothPresent || showSubHeaders
+					? host.createDiv({ cls: 'para-res-subsection' })
+					: host;
+				if (bothPresent) {
+					const mHead = mediaWrap.createDiv({ cls: 'para-group-head' });
+					mHead.createSpan({ cls: 'para-label', text: 'Medya ve belgeler' });
+					mHead.createSpan({ cls: 'para-badge', text: String(files.length) });
 				}
+				const grid = mediaWrap.createDiv({ cls: 'para-res-card-grid' });
 				for (const f of files) {
 					renderResourceFileCard(
 						grid,
@@ -362,21 +351,21 @@ export function renderResourcesView(
 						companionMap.get(f.path),
 					);
 				}
-				return;
 			}
 
-			const list = host.createDiv({ cls: 'para-agenda-list' });
-			for (const res of notes) {
-				renderResourceNoteRow(list, plugin, res, usageMap.get(res.path) ?? 0);
-			}
-			for (const f of files) {
-				renderResourceFileRow(
-					list,
-					plugin,
-					f,
-					usageMap.get(f.path) ?? 0,
-					companionMap.get(f.path),
-				);
+			if (notes.length > 0) {
+				const notesWrap = bothPresent || showSubHeaders
+					? host.createDiv({ cls: 'para-res-subsection' })
+					: host;
+				if (bothPresent) {
+					const nHead = notesWrap.createDiv({ cls: 'para-group-head' });
+					nHead.createSpan({ cls: 'para-label', text: 'Kaynak notları' });
+					nHead.createSpan({ cls: 'para-badge', text: String(notes.length) });
+				}
+				const list = notesWrap.createDiv({ cls: 'para-agenda-list' });
+				for (const res of notes) {
+					renderResourceNoteRow(list, plugin, res, usageMap.get(res.path) ?? 0);
+				}
 			}
 		};
 
@@ -428,12 +417,12 @@ export function renderResourcesView(
 					});
 				}
 				left.createSpan({ cls: 'para-badge', text: String(count) });
-				renderBucketItems(section, bucket.notes, bucket.files);
+				renderBucketItems(section, bucket.notes, bucket.files, false);
 			}
 			return;
 		}
 
-		renderBucketItems(resultsWrap, filteredNotes, filteredFiles);
+		renderBucketItems(resultsWrap, filteredNotes, filteredFiles, true);
 	};
 
 	if (totalResources > 0 || state.query.trim().length > 0) {
@@ -707,173 +696,8 @@ function renderResourceNoteRow(
 	});
 }
 
-function renderResourceFileRow(
-	parent: HTMLElement,
-	plugin: ParaCommandPlugin,
-	att: AttachmentItem,
-	usedInProjects: number,
-	companionPath?: string,
-): void {
-	const row = parent.createDiv({ cls: 'para-para-row para-att-row para-res-file-row' });
-	row.addEventListener('contextmenu', (evt) => {
-		showResourceFileMenu(evt, plugin, att, companionPath);
-	});
-
-	// Optional local image thumbnail preview
-	const tfile = plugin.app.vault.getAbstractFileByPath(att.path);
-	if (tfile instanceof TFile && isImageExtension(att.extension)) {
-		const thumbWrap = row.createEl('button', {
-			cls: 'para-res-thumb-mini',
-			attr: { type: 'button', title: `${att.name} önizlemesini aç` },
-		});
-		thumbWrap.createEl('img', {
-			cls: 'para-res-thumb-img',
-			attr: {
-				src: plugin.app.vault.getResourcePath(tfile),
-				alt: att.basename,
-				loading: 'lazy',
-			},
-		});
-		bindOpenFileHandlers(thumbWrap, plugin.app, att.path);
-	}
-
-	const main = row.createDiv({ cls: 'para-para-main' });
-	const titleRow = main.createDiv({ cls: 'para-att-title-row' });
-
-	if (!isImageExtension(att.extension)) {
-		const extIcon = titleRow.createSpan({
-			cls: 'para-att-icon',
-			attr: { 'aria-hidden': 'true' },
-		});
-		setIcon(extIcon, iconForExtension(att.extension));
-	}
-
-	const titleBtn = titleRow.createEl('button', {
-		cls: 'para-agenda-title',
-		text: att.name,
-		attr: { type: 'button', title: `${att.path} (Ctrl+Alt+Tık: yan bölme)` },
-	});
-	bindOpenFileHandlers(titleBtn, plugin.app, att.path);
-
-	if (att.extension) {
-		titleRow.createSpan({
-			cls: `para-chip para-att-ext para-att-ext-${classifyAttachmentFormat(att.extension)}`,
-			text: att.extension.toUpperCase(),
-		});
-	}
-
-	renderFileAreaChip(titleRow, plugin, att);
-
-	if (usedInProjects > 0) {
-		titleRow.createSpan({
-			cls: 'para-chip para-chip-ok',
-			text: `${usedInProjects} projede`,
-		});
-	}
-
-	const subMeta = [
-		formatFileSize(att.size),
-		att.subpath && att.subpath.includes('/') ? att.subpath : undefined,
-		companionPath ? 'Özet notu bağlı' : undefined,
-	]
-		.filter(Boolean)
-		.join(' · ');
-	main.createDiv({ cls: 'para-agenda-sub', text: subMeta });
-
-	const actions = row.createDiv({ cls: 'para-inbox-actions' });
-	renderCompanionNoteButton(actions, plugin, att, companionPath);
-
-	const useBtn = actions.createEl('button', {
-		cls: 'para-btn para-btn-sm',
-		text: 'Projede kullan',
-		attr: { type: 'button', title: 'Bu dosyayı referans alan yeni proje başlat' },
-	});
-	useBtn.addEventListener('click', () => {
-		const areaGuess = att.subpath?.split('/')[0];
-		new NewProjectModal(plugin.app, plugin, {
-			initialArea: areaGuess,
-			initialLinks: [{ path: att.path, basename: att.name }],
-			onCreated: (file) => plugin.openProjectDetail(file.path),
-		}).open();
-	});
-
-	const moreBtn = actions.createEl('button', {
-		cls: 'para-agenda-play para-row-more',
-		attr: { type: 'button', 'aria-label': 'Dosya işlemleri', title: 'Daha fazla işlem' },
-	});
-	setIcon(moreBtn, 'more-horizontal');
-	moreBtn.addEventListener('click', (evt) => {
-		showResourceFileMenu(evt, plugin, att, companionPath);
-	});
-}
-
 // ---------------------------------------------------------------------------
-// Visual Card / Gallery Mode (`Kart`)
-
-function renderResourceNoteCard(
-	parent: HTMLElement,
-	plugin: ParaCommandPlugin,
-	res: ContainerItem,
-	usedInProjects: number,
-): void {
-	const card = parent.createDiv({ cls: 'para-res-card' });
-	card.addEventListener('contextmenu', (evt) => {
-		showResourceNoteMenu(evt, plugin, res);
-	});
-
-	const head = card.createDiv({ cls: 'para-res-card-head' });
-	const badges = head.createDiv({ cls: 'para-inbox-meta' });
-	renderDistillChip(badges, plugin, res);
-	renderNoteAreaChip(badges, plugin, res);
-	if (usedInProjects > 0) {
-		badges.createSpan({
-			cls: 'para-chip para-chip-ok',
-			text: `${usedInProjects} projede`,
-		});
-	}
-
-	const moreBtn = head.createEl('button', {
-		cls: 'para-icon-btn',
-		attr: { type: 'button', 'aria-label': 'Kaynak menüsü' },
-	});
-	setIcon(moreBtn, 'more-horizontal');
-	moreBtn.addEventListener('click', (evt) => {
-		showResourceNoteMenu(evt, plugin, res);
-	});
-
-	const titleBtn = card.createEl('button', {
-		cls: 'para-res-card-title',
-		text: res.basename,
-		attr: { type: 'button', title: res.path },
-	});
-	bindOpenFileHandlers(titleBtn, plugin.app, res.path);
-
-	const excerptEl = card.createDiv({ cls: 'para-res-card-excerpt' });
-	void fillResourceExcerpt(plugin.app, res.path, excerptEl, 160);
-
-	const foot = card.createDiv({ cls: 'para-res-card-foot' });
-	const splitBtn = foot.createEl('button', {
-		cls: 'para-btn para-btn-sm para-btn-ghost',
-		text: 'Yana aç',
-		attr: { type: 'button' },
-	});
-	splitBtn.addEventListener('click', (evt) => {
-		void openVaultFile(plugin.app, res.path, evt, 'split');
-	});
-
-	const useBtn = foot.createEl('button', {
-		cls: 'para-btn para-btn-sm',
-		text: 'Projede kullan',
-		attr: { type: 'button' },
-	});
-	useBtn.addEventListener('click', () => {
-		new NewProjectModal(plugin.app, plugin, {
-			initialArea: res.areaLink,
-			initialLinks: [{ path: res.path, basename: res.basename }],
-			onCreated: (file) => plugin.openProjectDetail(file.path),
-		}).open();
-	});
-}
+// Media & Document Visual Cards (`Kart`)
 
 function renderResourceFileCard(
 	parent: HTMLElement,
