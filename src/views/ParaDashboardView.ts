@@ -131,6 +131,11 @@ export class ParaDashboardView extends ItemView {
 				this.render();
 			}
 		});
+		this.registerEvent(
+			this.app.workspace.on('css-change', () => {
+				this.render();
+			}),
+		);
 		this.render();
 		await Promise.resolve();
 	}

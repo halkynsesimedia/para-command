@@ -5003,3 +5003,260 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	flex-wrap: wrap;
 	gap: 6px;
 }
+
+/* ==========================================================================
+ * LIGHT MODE — Industrial Ceramic White + Matte Silver + Signal Orange
+ * Automatically activates when Obsidian is switched to Light theme.
+ * ======================================================================== */
+
+.theme-light .para-ui,
+.theme-light .para-modal-shell {
+	--para-bg: #f1f1ee;
+	--para-stage: #e7e7e3;
+	--para-rail-bg: #e9e9e5;
+	--para-card: #ffffff;
+	--para-elevated: #f5f5f2;
+	--para-hover: #eaeae6;
+	--para-border: #ddddd8;
+	--para-border-strong: #c8c8c2;
+	--para-text: #161618;
+	--para-muted: #5a5a63;
+	--para-dim: #7c7c85;
+	--para-accent: #ff5a1f;
+	--para-accent-hover: #e84e17;
+	--para-accent-soft: #d94814;
+	--para-accent-tint: rgba(255, 90, 31, 0.11);
+	--para-ok: #139a62;
+	--para-ok-tint: rgba(19, 154, 98, 0.11);
+	--para-contour: #a66f34;
+	color: var(--para-text);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-input,
+.theme-light .para-ui.para-ui.para-ui .para-date-mini,
+.theme-light .para-ui.para-ui.para-ui .para-modal-inline-row .para-input {
+	color-scheme: light;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-select-mini {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a5a63' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-select-mini option {
+	background-color: #ffffff;
+	color: var(--para-text);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-dot-card {
+	--dot-card: #ffffff;
+	--dot-accent: #ff5a1f;
+	box-shadow: inset 0 0 0 1px rgba(22, 22, 24, 0.08), 0 2px 10px rgba(22, 22, 24, 0.04);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-dot-card:hover {
+	box-shadow: inset 0 0 0 1px rgba(22, 22, 24, 0.14), 0 10px 24px rgba(22, 22, 24, 0.08);
+}
+
+/* Crisp white hardware surfaces replacing dark hex overrides */
+.theme-light .para-ui.para-ui.para-ui .para-capture-bar,
+.theme-light .para-ui.para-ui.para-ui .para-add-task-bar,
+.theme-light .para-ui.para-ui.para-ui .para-search-box,
+.theme-light .para-ui.para-ui.para-ui .para-metric,
+.theme-light .para-ui.para-ui.para-ui .para-res-card,
+.theme-light .para-ui.para-ui.para-ui .para-score-card,
+.theme-light .para-ui.para-ui.para-ui .para-card,
+.theme-light .para-ui.para-ui.para-ui .para-inbox-card,
+.theme-light .para-ui.para-ui.para-ui .para-outcome-card,
+.theme-light .para-ui.para-ui.para-ui .para-excerpt-panel,
+.theme-light .para-ui.para-ui.para-ui .para-excerpt-details,
+.theme-light .para-ui.para-ui.para-ui .para-details-group,
+.theme-light .para-ui.para-ui.para-ui .para-bucket,
+.theme-light .para-ui.para-ui.para-ui .para-plan-card,
+.theme-light .para-ui.para-ui.para-ui .para-empty {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.09);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-task-row,
+.theme-light .para-ui.para-ui.para-ui .para-unplanned-card,
+.theme-light .para-ui.para-ui.para-ui .para-timeblock,
+.theme-light .para-ui.para-ui.para-ui .para-overdue-item,
+.theme-light .para-ui.para-ui.para-ui .para-plan-item,
+.theme-light .para-ui.para-ui.para-ui .para-timer-pick-item {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.085);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-score-dot {
+	background-color: #e2e2dc;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-res-card-preview,
+.theme-light .para-ui.para-ui.para-ui .para-res-thumb-mini {
+	background-color: #ecece7;
+	border-color: rgba(22, 22, 24, 0.07);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-res-card-preview.para-res-preview-doc {
+	background: radial-gradient(circle at 50% 35%, rgba(255, 90, 31, 0.14), #f2f2ee 74%);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-res-card-preview.para-res-preview-data {
+	background: radial-gradient(circle at 50% 35%, rgba(217, 119, 6, 0.13), #f2f2ee 74%);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-res-emblem-ext {
+	color: var(--para-text);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-chip.para-att-ext-doc {
+	color: #c94110;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-chip.para-att-ext-image {
+	color: #0369a1;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-chip.para-att-ext-data {
+	color: #a16207;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-chip.para-chip-ok {
+	color: #0e7a4d;
+}
+
+/* Vertical Week Strip capsules on Light Mode */
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v {
+	background-color: #ffffff;
+	box-shadow: inset 0 0 0 1px rgba(22, 22, 24, 0.09);
+	color: var(--para-muted);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v:hover {
+	background-color: #fafaf7;
+	border-color: rgba(22, 22, 24, 0.2);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v.para-day-pill-v-today {
+	background-color: #fff6f2;
+	border-color: rgba(255, 90, 31, 0.55);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v.para-day-pill-v-active {
+	background-color: #161618;
+	border-color: #161618;
+	box-shadow: 0 8px 20px rgba(22, 22, 24, 0.18);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-v-name {
+	color: #6b6b74;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-v-num {
+	color: #161618;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v.para-day-pill-v-active .para-day-v-name {
+	color: #b8b8c0;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-pill-v.para-day-pill-v-active .para-day-v-num {
+	color: #ffffff;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-day-v-status.para-day-v-status-empty {
+	background-color: #e4e4df;
+}
+
+/* Left Rail Navigation on Light Mode */
+.theme-light .para-ui.para-ui.para-ui .para-rail-item {
+	color: #4f4f58;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-item:hover {
+	background-color: rgba(22, 22, 24, 0.05);
+	color: #161618;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-item.para-rail-item-active {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.1);
+	color: #161618;
+	box-shadow: 0 2px 10px rgba(22, 22, 24, 0.06);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-count {
+	border-color: rgba(22, 22, 24, 0.12);
+	color: #52525b;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-section {
+	border-top-color: rgba(22, 22, 24, 0.08);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-search {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.09);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-rail-util-btn,
+.theme-light .para-ui.para-ui.para-ui .para-rail-icon-btn {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.09);
+	color: var(--para-text);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-score-next {
+	border-top-color: rgba(22, 22, 24, 0.08);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-score-row {
+	border-bottom-color: rgba(22, 22, 24, 0.07);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-btn:hover:not(:disabled) {
+	border-color: #b4b4ae;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-btn.para-btn-primary,
+.theme-light .para-ui.para-ui.para-ui .para-btn.para-btn-crimson {
+	color: #ffffff;
+	box-shadow: 0 4px 14px -4px rgba(255, 90, 31, 0.45);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-chip.para-chip-selected {
+	color: var(--para-accent-soft);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-input:focus {
+	background-color: #ffffff;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-area-create-std {
+	border-left-color: rgba(22, 22, 24, 0.1);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-search-tag {
+	background-color: rgba(22, 22, 24, 0.07);
+	color: #52525b;
+}
+
+.theme-light .modal.para-modal-shell {
+	background-color: #f9f9f6;
+	border-color: rgba(22, 22, 24, 0.12);
+	box-shadow: 0 22px 60px rgba(22, 22, 24, 0.16);
+}
+
+.theme-light.para-ui-integrated .workspace-split.mod-left-split,
+.theme-light.para-ui-integrated .workspace-split.mod-left-split .workspace-tabs,
+.theme-light.para-ui-integrated .workspace-split.mod-left-split .workspace-tab-container,
+.theme-light.para-ui-integrated .workspace-split.mod-left-split .workspace-leaf,
+.theme-light.para-ui-integrated .workspace-split.mod-left-split .workspace-leaf-content {
+	background-color: #e9e9e5;
+}
+
+.theme-light.para-ui-integrated .workspace-split.mod-root,
+.theme-light.para-ui-integrated .workspace-split.mod-root .workspace-tabs .workspace-leaf,
+.theme-light.para-ui-integrated .mod-root .workspace-tab-header-container {
+	background-color: #f1f1ee;
+}

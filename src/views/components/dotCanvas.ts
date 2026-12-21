@@ -98,6 +98,40 @@ export interface DrawCtx {
 	wake: () => void;
 }
 
+export function isLightTheme(): boolean {
+	return (
+		typeof document !== 'undefined' &&
+		document.body.classList.contains('theme-light')
+	);
+}
+
+const LIGHT_COLOR_MAP: Readonly<Record<string, string>> = {
+	'#f2f2ef': '#161618',
+	'#ededef': '#161618',
+	'#ffffff': '#161618',
+	'#c8c8d0': '#27272a',
+	'#a1a1aa': '#52525b',
+	'#85858e': '#63636b',
+	'#71717a': '#6e6e77',
+	'#52525b': '#a1a1aa',
+	'#36363e': '#d5d5cf',
+	'#34343c': '#c6c6c0',
+	'#2b2b31': '#e4e4df',
+	'#27272e': '#d8d8d2',
+	'#1d1d22': '#e4e4df',
+	'#26c485': '#139a62',
+	'#22c55e': '#139a62',
+	'#facc15': '#d97706',
+	'#fde047': '#d97706',
+	'#38bdf8': '#0284c7',
+	'#a78bfa': '#7c3aed',
+};
+
+export function resolveDotColor(color: string): string {
+	if (!isLightTheme()) return color;
+	return LIGHT_COLOR_MAP[color.toLowerCase()] ?? color;
+}
+
 export function drawDot(
 	ctx: CanvasRenderingContext2D,
 	cx: number,
@@ -108,7 +142,7 @@ export function drawDot(
 ): void {
 	if (alpha <= 0 || r <= 0) return;
 	ctx.globalAlpha = alpha;
-	ctx.fillStyle = color;
+	ctx.fillStyle = resolveDotColor(color);
 	ctx.beginPath();
 	ctx.arc(cx, cy, r, 0, Math.PI * 2);
 	ctx.fill();
@@ -128,7 +162,7 @@ export function drawText(
 ): void {
 	ctx.globalAlpha = alpha;
 	ctx.font = `${weight} ${size}px var(--font-interface, system-ui, -apple-system, sans-serif)`;
-	ctx.fillStyle = color;
+	ctx.fillStyle = resolveDotColor(color);
 	ctx.textAlign = align;
 	ctx.textBaseline = 'top';
 	ctx.fillText(text, x, y);
@@ -183,7 +217,7 @@ export function drawDisc(
 	const p = state.p;
 	const sx = Math.abs(Math.cos(Math.PI * p));
 	const face = p < 0.5 ? state.from : state.to;
-	ctx.fillStyle = '#34343c';
+	ctx.fillStyle = resolveDotColor('#34343c');
 	ctx.beginPath();
 	ctx.ellipse(
 		cx + (p < 0.5 ? 1 : -1) * r * (1 - sx) * 0.35,
@@ -195,7 +229,7 @@ export function drawDisc(
 		Math.PI * 2,
 	);
 	ctx.fill();
-	ctx.fillStyle = face ? onColor : offColor;
+	ctx.fillStyle = resolveDotColor(face ? onColor : offColor);
 	ctx.beginPath();
 	ctx.ellipse(cx, cy, Math.max(r * sx, 0.4), r, 0, 0, Math.PI * 2);
 	ctx.fill();
