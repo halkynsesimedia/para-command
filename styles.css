@@ -4211,11 +4211,12 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 
 .para-ui.para-ui.para-ui .para-rail-count {
 	box-sizing: border-box;
-	display: inline-grid;
-	place-items: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	min-width: 22px;
 	height: 22px;
-	padding: 0 6px;
+	padding: 0 6px 2px;
 	border-radius: 999px;
 	border: 1px solid rgba(255, 255, 255, 0.12);
 	background-color: transparent;
@@ -4224,8 +4225,6 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	font-weight: 600;
 	line-height: 1;
 	font-variant-numeric: normal;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
 }
 
 .para-ui.para-ui.para-ui .para-rail-count.para-rail-count-accent {
@@ -4350,28 +4349,28 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	justify-content: center;
 	text-align: center;
 	line-height: 1;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
 	border-radius: 999px;
-	padding: 8px 18px;
+	padding: 7px 18px 9px;
 }
 
 .para-ui.para-ui.para-ui .para-btn > span:not(.para-btn-icon) {
 	display: inline-flex;
 	align-items: center;
 	line-height: 1;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
+}
+
+.para-ui.para-ui.para-ui .para-btn .para-btn-icon {
+	transform: translateY(1px);
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-sm {
 	border-radius: 999px;
-	padding: 6px 13px;
+	padding: 5px 13px 7px;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-lg {
 	border-radius: 999px;
-	padding: 11px 26px;
+	padding: 10px 26px 12px;
 }
 
 .para-ui.para-ui.para-ui .para-preset-pill,
@@ -4386,35 +4385,48 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	justify-content: center;
 	text-align: center;
 	line-height: 1;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
 }
 
-/* Badges, count circles & chips -> true circle for 1-digit, optical cap-height centering */
+.para-ui.para-ui.para-ui .para-preset-pill {
+	padding: 5px 12px 7px;
+}
+
+.para-ui.para-ui.para-ui .para-capture-mode {
+	padding: 4px 10px 6px;
+}
+
+.para-ui.para-ui.para-ui .para-subtab > span:first-child {
+	transform: translateY(-1px);
+}
+
+/* Badges, count circles & chips -> true circle for 1-digit + optical vertical balance */
 .para-ui.para-ui.para-ui .para-subtab-count,
 .para-ui.para-ui.para-ui .para-badge {
 	box-sizing: border-box;
-	display: inline-grid;
-	place-items: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	min-width: 20px;
 	height: 20px;
-	padding: 0 5px;
+	padding: 0 5px 2px;
 	border-radius: 999px;
 	line-height: 1;
 	font-variant-numeric: normal;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
 	flex-shrink: 0;
 }
 
 .para-ui.para-ui.para-ui .para-day-v-status {
 	box-sizing: border-box;
-	display: inline-grid;
-	place-items: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding-bottom: 2px;
 	line-height: 1;
 	font-variant-numeric: normal;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
+}
+
+.para-ui.para-ui.para-ui .para-day-v-status.para-day-v-status-done {
+	padding-bottom: 0;
 }
 
 .para-ui.para-ui.para-ui .para-chip,
@@ -4425,9 +4437,8 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	align-items: center;
 	justify-content: center;
 	text-align: center;
+	padding-bottom: 2px;
 	line-height: 1;
-	text-box-trim: trim-both;
-	text-box-edge: cap alphabetic;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-primary,
