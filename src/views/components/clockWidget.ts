@@ -52,7 +52,6 @@ export function renderHeroClockWidget(
 			role: 'button',
 			tabindex: '0',
 			title: 'Odak sayacını aç',
-			'aria-label': 'Canlı saat ve gün ilerleme göstergesi',
 		},
 	});
 
@@ -171,26 +170,36 @@ export function renderHeroClockWidget(
 		drawDot(ctx, cx, cy, 2.5, ACCENT);
 		drawDot(ctx, cx, cy, 1.1, '#ffffff');
 
-		// 2. Right top: Live 5×7 Dot-Matrix HH:MM + Turkish date
+		// 2. Right top: Live 5×7 Dot-Matrix HH:MM + Turkish date (fixed layout — zero jitter!)
 		const hh = String(hours).padStart(2, '0');
 		const mm = String(minutes).padStart(2, '0');
-		const blinkOn = reduce || seconds % 2 === 0;
-		const timeStr = `${hh}${blinkOn ? ':' : ' '}${mm}`;
-		const glyph = layoutText(timeStr);
-
-		const rightX = 94;
-		const dotStep = 4.5;
+		const blinkAlpha = reduce
+			? 1
+			: 0.25 + 0.75 * (0.5 + 0.5 * Math.cos((millis / 1000) * Math.PI * 2));
+		const rightX = 96;
+		const dotStep = 4.6;
 		const digitY = 17;
+
+		const hhGlyph = layoutText(hh);
 		for (let row = 0; row < 7; row++) {
-			for (let col = 0; col < glyph.w; col++) {
-				if (glyph.set.has(`${col},${row}`)) {
-					drawDot(
-						ctx,
-						rightX + col * dotStep + 2,
-						digitY + row * dotStep,
-						1.75,
-						WH,
-					);
+			for (let col = 0; col < hhGlyph.w; col++) {
+				if (hhGlyph.set.has(`${col},${row}`)) {
+					drawDot(ctx, rightX + col * dotStep + 2, digitY + row * dotStep, 1.75, WH);
+				}
+			}
+		}
+
+		// Fixed-position breathing colon dots (never shifts MM!)
+		const colonX = rightX + (hhGlyph.w + 1.5) * dotStep;
+		drawDot(ctx, colonX, digitY + 2 * dotStep, 1.75, ACCENT, blinkAlpha);
+		drawDot(ctx, colonX, digitY + 4 * dotStep, 1.75, ACCENT, blinkAlpha);
+
+		const mmStartX = rightX + (hhGlyph.w + 3.5) * dotStep;
+		const mmGlyph = layoutText(mm);
+		for (let row = 0; row < 7; row++) {
+			for (let col = 0; col < mmGlyph.w; col++) {
+				if (mmGlyph.set.has(`${col},${row}`)) {
+					drawDot(ctx, mmStartX + col * dotStep + 2, digitY + row * dotStep, 1.75, WH);
 				}
 			}
 		}
@@ -247,23 +256,17 @@ export function renderHeroClockWidget(
 		drawFrame();
 		timer = window.setInterval(drawFrame, 1000);
 	} else {
-		// Tick at ~15fps for crisp sweeping second hand with minimal CPU cost
+		// Clean 60fps requestAnimationFrame loop for silky smooth second hand & colon pulse
 		const tick = (): void => {
+			raf = 0;
 			if (!wrap.isConnected) {
 				cleanup();
 				return;
 			}
 			drawFrame();
-			raf = window.requestAnimationFrame(() => {
-				if (timer === null) {
-					timer = window.setTimeout(() => {
-						timer = null;
-						tick();
-					}, 66);
-				}
-			});
+			raf = window.requestAnimationFrame(tick);
 		};
-		tick();
+		raf = window.requestAnimationFrame(tick);
 	}
 
 	return wrap;
