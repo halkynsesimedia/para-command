@@ -37,7 +37,33 @@ const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', '
 const TABLE_EXTS = new Set(['xls', 'xlsx', 'csv', 'ods']);
 const VIDEO_EXTS = new Set(['mp4', 'mov', 'webm', 'mkv', 'avi']);
 const AUDIO_EXTS = new Set(['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac']);
-const DOC_EXTS = new Set(['pdf', 'doc', 'docx', 'odt', 'rtf', 'txt', 'ppt', 'pptx', 'odp']);
+const DOC_EXTS = new Set([
+	'pdf',
+	'doc',
+	'docx',
+	'odt',
+	'rtf',
+	'txt',
+	'ppt',
+	'pptx',
+	'odp',
+	'epub',
+]);
+
+export type AttachmentFormatKind = 'doc' | 'image' | 'data';
+
+/** True when the file extension can be rendered inside an `<img>` tag. */
+export function isImageExtension(extension: string): boolean {
+	return IMAGE_EXTS.has(extension.toLowerCase());
+}
+
+/** Buckets non-Markdown extensions into Document, Image, or Data/Media. */
+export function classifyAttachmentFormat(extension: string): AttachmentFormatKind {
+	const ext = extension.toLowerCase();
+	if (IMAGE_EXTS.has(ext)) return 'image';
+	if (DOC_EXTS.has(ext)) return 'doc';
+	return 'data';
+}
 
 /** Maps a file extension to an Obsidian Lucide icon name. */
 export function iconForExtension(extension: string): string {

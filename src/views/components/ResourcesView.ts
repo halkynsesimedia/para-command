@@ -1,4 +1,5 @@
 import { App, Menu, Notice, setIcon, TFile } from 'obsidian';
+import { joinPath, rootFolderFor } from '../../data/paths';
 import {
 	compareByDistill,
 	DISTILL_LABELS,
@@ -15,31 +16,42 @@ import type ParaCommandPlugin from '../../main';
 import type { AttachmentItem, ContainerItem, DistillStage } from '../../types';
 import { AreaPickerModal } from '../../ui/AreaPickerModal';
 import { NewProjectModal } from '../../ui/NewProjectModal';
+import { ProjectPickerModal } from '../../ui/ProjectPickerModal';
 import { extractExcerpt } from '../../utils/excerpt';
+import {
+	classifyAttachmentFormat,
+	formatFileSize,
+	iconForExtension,
+	isImageExtension,
+} from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
-import { renderAttachmentRow } from './attachmentRow';
 import { renderEmptyState, renderHero } from './hero';
 import { renderSearchBox } from './ParaListView';
+import {
+	renderResourceWidgetStrip,
+	type ResourceFormatFilter,
+} from './resourceWidgets';
+
+export type ResourceViewLayout = 'list' | 'grid';
 
 export interface ResourcesViewState {
 	query: string;
-	distill: DistillStage | 'all' | 'files';
+	format: ResourceFormatFilter;
+	distill: DistillStage | 'all';
 	/** `'all'`, `'none'` (unlinked), or exact area name (case-insensitive match). */
 	area: string;
 	groupByArea: boolean;
+	layout: ResourceViewLayout;
 }
 
 /**
- * Dedicated `RESOURCES.` command screen implementing Tiago Forte's reference
- * layer properly:
- * - Persistent filters (`distill` stage + `Area` + live text search)
- * - Flat list OR grouped-by-Area view (headers jump to `AreaDetailView`)
- * - Direct Area assignment/unlinking from the list
- * - CODE Distill stage cycling (`Ham` -> `Özetlendi` -> `Çekirdek`)
- * - Backlink usage indicator (`X projede kullanılıyor` via `resolvedLinks`)
- * - Non-destructive "Projede kullan" (starts a new project referencing the
- *   resource while keeping it in `3 Resources/`) vs destructive "Proje yap"
- * - Excerpt preview + split-pane open (`Yana aç`) + right-click context menu.
+ * Multi-format `RESOURCES.` knowledge & asset command center:
+ * - 4 live Canvas 2D Dot-Matrix telemetry widgets (Format mix, Distill %, Project impact, Area coverage)
+ * - Dual Create + File Upload bar with full-screen OS drag-and-drop binary import
+ * - Separate orthogonal Format (`Tümü / Notlar / PDF & belge / Görseller / Tablo & medya`)
+ *   and Distill maturity (`Çekirdek / Özetlendi / Ham`) filter axes
+ * - List & visual Card/Gallery (`Liste / Kart`) layouts with local image thumbnails
+ * - 1-click "Özet notu" companion note bridge opening PDFs/images side-by-side with a linked `para: resource` note.
  */
 export function renderResourcesView(
 	parent: HTMLElement,
@@ -49,53 +61,118 @@ export function renderResourcesView(
 	onStateChange: (patch: Partial<ResourcesViewState>) => void,
 	onQueryOnly: (q: string) => void,
 ): void {
-	const all = snap.containers
+	const allNotes = snap.containers
 		.filter((c) => c.para === 'resource')
 		.sort(compareByDistill);
 	const resourceFiles = attachmentsInPara(snap, 'resource');
-	const totalResources = all.length + resourceFiles.length;
+	const totalResources = allNotes.length + resourceFiles.length;
 	const areaNames = allAreaNames(snap);
 	const realAreaByName = new Map(
 		areas(snap).map((a) => [a.basename.toLowerCase(), a.path]),
 	);
 	const usageMap = computeProjectUsageMap(plugin.app, snap);
+	const companionMap = computeCompanionNoteMap(plugin.app, allNotes, resourceFiles);
 
-	const coreCount = all.filter((r) => r.distill === 'evergreen').length;
-	const sumCount = all.filter((r) => r.distill === 'summary').length;
-	const rawCount = all.filter((r) => (r.distill ?? 'raw') === 'raw').length;
-	const unlinkedCount = all.filter((r) => !r.areaLink?.trim()).length;
+	let docCount = 0;
+	let imgCount = 0;
+	let dataCount = 0;
+	for (const f of resourceFiles) {
+		const kind = classifyAttachmentFormat(f.extension);
+		if (kind === 'doc') docCount++;
+		else if (kind === 'image') imgCount++;
+		else dataCount++;
+	}
+
+	const coreCount = allNotes.filter((r) => r.distill === 'evergreen').length;
+	const sumCount = allNotes.filter((r) => r.distill === 'summary').length;
+	const rawCount = allNotes.filter((r) => (r.distill ?? 'raw') === 'raw').length;
+
+	const unlinkedNotes = allNotes.filter((r) => !r.areaLink?.trim()).length;
+	const unlinkedFiles = resourceFiles.filter((f) => !f.subpath?.split('/')[0]?.trim()).length;
+	const unlinkedTotal = unlinkedNotes + unlinkedFiles;
 
 	renderHero(parent, {
 		heading: 'RESOURCES',
-		subtitle: `${all.length} not${resourceFiles.length > 0 ? ` · ${resourceFiles.length} dosya` : ''} · ${coreCount} çekirdek · ${sumCount} özetlendi · ${unlinkedCount} alansız`,
+		subtitle: `${allNotes.length} not · ${resourceFiles.length} dosya · ${coreCount} çekirdek · ${unlinkedTotal} alansız`,
 	});
 
-	// Smart Quick-Create Bar (title + optional Area + initial Distill stage)
-	renderCreateResourceBar(parent, plugin, areaNames, state);
+	if (plugin.settings.showDotWidgets) {
+		renderResourceWidgetStrip(
+			parent,
+			allNotes,
+			resourceFiles,
+			usageMap,
+			state.format,
+			state.distill,
+			{
+				onPickFormat: (fmt) => onStateChange({ format: fmt }),
+				onCycleDistill: () => {
+					const order: Array<DistillStage | 'all'> = [
+						'all',
+						'evergreen',
+						'summary',
+						'raw',
+					];
+					const next = order[(order.indexOf(state.distill) + 1) % order.length]!;
+					onStateChange({
+						distill: next,
+						format:
+							next !== 'all' && state.format !== 'all' && state.format !== 'note'
+								? 'note'
+								: state.format,
+					});
+				},
+				onPickArea: (areaName) => {
+					onStateChange({
+						area:
+							state.area.toLowerCase() === areaName.toLowerCase()
+								? 'all'
+								: areaName,
+					});
+				},
+			},
+		);
+	}
 
-	// Toolbar: Distill filter pills with live counts + Area dropdown + Group toggle
-	if (totalResources > 0 || state.query.trim().length > 0 || state.area !== 'all' || state.distill !== 'all') {
+	// Create Note + Upload File + Drag-and-Drop Bar
+	renderCreateAndImportBar(parent, plugin, areaNames, state);
+
+	// Toolbar Axis 1: Format filter pills + Area + Layout (Liste/Kart) + Group toggle
+	const hasActiveFilters =
+		state.query.trim().length > 0 ||
+		state.area !== 'all' ||
+		state.format !== 'all' ||
+		state.distill !== 'all';
+
+	if (totalResources > 0 || hasActiveFilters) {
 		const toolbar = parent.createDiv({ cls: 'para-resource-toolbar' });
 
-		const pills = toolbar.createDiv({ cls: 'para-preset-bar' });
-		const filterDefs: Array<{ id: DistillStage | 'all' | 'files'; label: string; count: number }> = [
+		const formatPills = toolbar.createDiv({ cls: 'para-preset-bar' });
+		const formatDefs: Array<{
+			id: ResourceFormatFilter;
+			label: string;
+			count: number;
+		}> = [
 			{ id: 'all', label: 'Tümü', count: totalResources },
-			{ id: 'evergreen', label: 'Çekirdek', count: coreCount },
-			{ id: 'summary', label: 'Özetlendi', count: sumCount },
-			{ id: 'raw', label: 'Ham', count: rawCount },
-			{ id: 'files', label: 'Dosyalar', count: resourceFiles.length },
+			{ id: 'note', label: 'Notlar', count: allNotes.length },
+			{ id: 'doc', label: 'PDF & belge', count: docCount },
+			{ id: 'image', label: 'Görseller', count: imgCount },
+			{ id: 'data', label: 'Tablo & medya', count: dataCount },
 		];
-		for (const def of filterDefs) {
-			const b = pills.createEl('button', {
+		for (const def of formatDefs) {
+			if (def.id !== 'all' && def.id !== 'note' && def.count === 0 && state.format !== def.id) {
+				continue;
+			}
+			const b = formatPills.createEl('button', {
 				cls:
-					state.distill === def.id
+					state.format === def.id
 						? 'para-preset-pill para-preset-pill-active'
 						: 'para-preset-pill',
 				text: `${def.label} (${def.count})`,
 				attr: { type: 'button' },
 			});
 			b.addEventListener('click', () => {
-				onStateChange({ distill: def.id });
+				onStateChange({ format: def.id });
 			});
 		}
 
@@ -109,12 +186,16 @@ export function renderResourcesView(
 		areaSelect.createEl('option', { value: 'all', text: 'Tüm alanlar' });
 		areaSelect.createEl('option', {
 			value: 'none',
-			text: `Alansız (${unlinkedCount})`,
+			text: `Alansız (${unlinkedTotal})`,
 		});
 		for (const name of areaNames) {
-			const count = all.filter(
+			const noteMatches = allNotes.filter(
 				(r) => (r.areaLink ?? '').trim().toLowerCase() === name.toLowerCase(),
 			).length;
+			const fileMatches = resourceFiles.filter(
+				(f) => (f.subpath?.split('/')[0] ?? '').trim().toLowerCase() === name.toLowerCase(),
+			).length;
+			const count = noteMatches + fileMatches;
 			if (count > 0 || state.area.toLowerCase() === name.toLowerCase()) {
 				areaSelect.createEl('option', {
 					value: name,
@@ -127,7 +208,25 @@ export function renderResourcesView(
 			onStateChange({ area: areaSelect.value });
 		});
 
-		// Flat / Grouped toggle
+		// List vs Visual Card Gallery toggle
+		const layoutToggle = rightControls.createEl('button', {
+			cls:
+				state.layout === 'grid'
+					? 'para-btn para-btn-sm para-btn-selected'
+					: 'para-btn para-btn-sm para-btn-ghost',
+			attr: {
+				type: 'button',
+				title: state.layout === 'grid' ? 'Liste görünümüne geç' : 'Kart / galeri görünümüne geç',
+			},
+		});
+		const lIcon = layoutToggle.createSpan({ cls: 'para-btn-icon' });
+		setIcon(lIcon, state.layout === 'grid' ? 'layout-grid' : 'rows-3');
+		layoutToggle.createSpan({ text: state.layout === 'grid' ? 'Kart' : 'Liste' });
+		layoutToggle.addEventListener('click', () => {
+			onStateChange({ layout: state.layout === 'grid' ? 'list' : 'grid' });
+		});
+
+		// Flat vs Grouped-by-Area toggle
 		const groupToggle = rightControls.createEl('button', {
 			cls: state.groupByArea
 				? 'para-btn para-btn-sm para-btn-selected'
@@ -138,11 +237,40 @@ export function renderResourcesView(
 			},
 		});
 		const gIcon = groupToggle.createSpan({ cls: 'para-btn-icon' });
-		setIcon(gIcon, state.groupByArea ? 'layers' : 'list');
-		groupToggle.createSpan({ text: state.groupByArea ? 'Alana göre' : 'Liste' });
+		setIcon(gIcon, 'layers');
+		groupToggle.createSpan({ text: 'Alana göre' });
 		groupToggle.addEventListener('click', () => {
 			onStateChange({ groupByArea: !state.groupByArea });
 		});
+
+		// Toolbar Axis 2: Distill Maturity row (applicable when Notes are visible)
+		if ((state.format === 'all' || state.format === 'note') && allNotes.length > 0) {
+			const distillBar = parent.createDiv({ cls: 'para-resource-distill-bar' });
+			distillBar.createSpan({ cls: 'para-label', text: 'Olgunluk:' });
+			const distillDefs: Array<{
+				id: DistillStage | 'all';
+				label: string;
+				count: number;
+			}> = [
+				{ id: 'all', label: 'Tüm aşamalar', count: allNotes.length },
+				{ id: 'evergreen', label: 'Çekirdek', count: coreCount },
+				{ id: 'summary', label: 'Özetlendi', count: sumCount },
+				{ id: 'raw', label: 'Ham', count: rawCount },
+			];
+			for (const def of distillDefs) {
+				const chip = distillBar.createEl('button', {
+					cls:
+						state.distill === def.id
+							? 'para-chip para-chip-btn para-chip-selected'
+							: 'para-chip para-chip-btn',
+					text: `${def.label} (${def.count})`,
+					attr: { type: 'button' },
+				});
+				chip.addEventListener('click', () => {
+					onStateChange({ distill: def.id });
+				});
+			}
+		}
 	}
 
 	let resultsWrap!: HTMLDivElement;
@@ -150,85 +278,113 @@ export function renderResourcesView(
 	const renderResults = (rawQuery: string): void => {
 		resultsWrap.empty();
 		const q = rawQuery.trim().toLowerCase();
-		const filtered =
-			state.distill === 'files'
-				? []
-				: all.filter((r) => {
-						if (state.distill !== 'all' && (r.distill ?? 'raw') !== state.distill) {
-							return false;
-						}
-						if (state.area === 'none' && r.areaLink?.trim()) {
-							return false;
-						}
-						if (
-							state.area !== 'all' &&
-							state.area !== 'none' &&
-							(r.areaLink ?? '').trim().toLowerCase() !== state.area.toLowerCase()
-						) {
-							return false;
-						}
-						if (!q) return true;
-						return (
-							r.basename.toLowerCase().includes(q) ||
-							(r.areaLink ?? '').toLowerCase().includes(q)
-						);
-					});
 
-		const filteredFiles =
-			state.distill === 'all' || state.distill === 'files'
-				? resourceFiles.filter((f) => {
-						const topFolder = f.subpath?.split('/')[0] ?? '';
-						if (state.area === 'none' && topFolder) return false;
-						if (
-							state.area !== 'all' &&
-							state.area !== 'none' &&
-							topFolder.toLowerCase() !== state.area.toLowerCase()
-						) {
-							return false;
-						}
-						if (!q) return true;
-						return (
-							f.name.toLowerCase().includes(q) ||
-							f.extension.toLowerCase().includes(q) ||
-							(f.subpath ?? '').toLowerCase().includes(q)
-						);
-					})
-				: [];
+		const showNotes = state.format === 'all' || state.format === 'note';
+		const filteredNotes = !showNotes
+			? []
+			: allNotes.filter((r) => {
+					if (state.distill !== 'all' && (r.distill ?? 'raw') !== state.distill) {
+						return false;
+					}
+					if (state.area === 'none' && r.areaLink?.trim()) {
+						return false;
+					}
+					if (
+						state.area !== 'all' &&
+						state.area !== 'none' &&
+						(r.areaLink ?? '').trim().toLowerCase() !== state.area.toLowerCase()
+					) {
+						return false;
+					}
+					if (!q) return true;
+					return (
+						r.basename.toLowerCase().includes(q) ||
+						(r.areaLink ?? '').toLowerCase().includes(q)
+					);
+				});
 
-		if (filtered.length === 0 && filteredFiles.length === 0) {
+		const showFiles =
+			state.format !== 'note' &&
+			(state.format !== 'all' || state.distill === 'all');
+		const filteredFiles = !showFiles
+			? []
+			: resourceFiles.filter((f) => {
+					if (
+						state.format !== 'all' &&
+						classifyAttachmentFormat(f.extension) !== state.format
+					) {
+						return false;
+					}
+					const topFolder = f.subpath?.split('/')[0]?.trim() ?? '';
+					if (state.area === 'none' && topFolder) return false;
+					if (
+						state.area !== 'all' &&
+						state.area !== 'none' &&
+						topFolder.toLowerCase() !== state.area.toLowerCase()
+					) {
+						return false;
+					}
+					if (!q) return true;
+					return (
+						f.name.toLowerCase().includes(q) ||
+						f.extension.toLowerCase().includes(q) ||
+						(f.subpath ?? '').toLowerCase().includes(q)
+					);
+				});
+
+		if (filteredNotes.length === 0 && filteredFiles.length === 0) {
 			renderEmptyState(resultsWrap, {
 				title: totalResources === 0 ? 'Henüz kaynak yok' : 'Filtreye uyan kaynak yok',
 				description:
 					totalResources === 0
-						? "Gelecekte işine yarayacak notlar, PDF'ler ve görseller burada birikir. Alan bağlayıp projelerde tekrar kullanabilirsin."
-						: 'Arama metnini veya alan/damıtma filtresini temizleyerek tekrar dene.',
+						? "Notlarını, PDF'lerini, görsellerini ve tablolarını yukarıdan ekleyebilir veya doğrudan bu ekrana sürükleyip bırakabilirsin."
+						: 'Arama metnini, format sekmesini veya olgunluk/alan filtresini sıfırlayarak tekrar dene.',
 			});
 			return;
 		}
 
-		const renderFileItem = (list: HTMLElement, att: AttachmentItem): void => {
-			renderAttachmentRow(list, plugin, att, {
-				metaParts: [att.subpath],
-				usedInProjects: usageMap.get(att.path) ?? 0,
-				renderExtraActions: (actions) => {
-					const useBtn = actions.createEl('button', {
-						cls: 'para-btn para-btn-sm',
-						text: 'Projede kullan',
-						attr: { type: 'button', title: 'Bu dosyayı referans alan yeni proje başlat' },
-					});
-					useBtn.addEventListener('click', () => {
-						const areaGuess = att.subpath?.split('/')[0];
-						new NewProjectModal(plugin.app, plugin, {
-							initialArea: areaGuess,
-							initialLinks: [{ path: att.path, basename: att.name }],
-						}).open();
-					});
-				},
-			});
+		const renderBucketItems = (
+			host: HTMLElement,
+			notes: readonly ContainerItem[],
+			files: readonly AttachmentItem[],
+		): void => {
+			if (state.layout === 'grid') {
+				const grid = host.createDiv({ cls: 'para-res-card-grid' });
+				for (const res of notes) {
+					renderResourceNoteCard(grid, plugin, res, usageMap.get(res.path) ?? 0);
+				}
+				for (const f of files) {
+					renderResourceFileCard(
+						grid,
+						plugin,
+						f,
+						usageMap.get(f.path) ?? 0,
+						companionMap.get(f.path),
+					);
+				}
+				return;
+			}
+
+			const list = host.createDiv({ cls: 'para-agenda-list' });
+			for (const res of notes) {
+				renderResourceNoteRow(list, plugin, res, usageMap.get(res.path) ?? 0);
+			}
+			for (const f of files) {
+				renderResourceFileRow(
+					list,
+					plugin,
+					f,
+					usageMap.get(f.path) ?? 0,
+					companionMap.get(f.path),
+				);
+			}
 		};
 
 		if (state.groupByArea && state.area === 'all') {
-			const groups = new Map<string, { notes: ContainerItem[]; files: AttachmentItem[] }>();
+			const groups = new Map<
+				string,
+				{ notes: ContainerItem[]; files: AttachmentItem[] }
+			>();
 			const ensureBucket = (key: string) => {
 				let b = groups.get(key);
 				if (!b) {
@@ -237,7 +393,7 @@ export function renderResourcesView(
 				}
 				return b;
 			};
-			for (const res of filtered) {
+			for (const res of filteredNotes) {
 				ensureBucket(res.areaLink?.trim() || '__none__').notes.push(res);
 			}
 			for (const f of filteredFiles) {
@@ -254,7 +410,9 @@ export function renderResourcesView(
 				const bucket = groups.get(key)!;
 				const count = bucket.notes.length + bucket.files.length;
 				const section = resultsWrap.createDiv({ cls: 'para-group' });
-				const head = section.createDiv({ cls: 'para-group-head para-group-head-split' });
+				const head = section.createDiv({
+					cls: 'para-group-head para-group-head-split',
+				});
 				const left = head.createDiv({ cls: 'para-group-head-left' });
 				if (key === '__none__') {
 					left.createSpan({ cls: 'para-label', text: 'Alansız (genel havuz)' });
@@ -270,31 +428,18 @@ export function renderResourcesView(
 					});
 				}
 				left.createSpan({ cls: 'para-badge', text: String(count) });
-
-				const list = section.createDiv({ cls: 'para-agenda-list' });
-				for (const res of bucket.notes) {
-					renderResourceRow(list, plugin, res, usageMap.get(res.path) ?? 0);
-				}
-				for (const f of bucket.files) {
-					renderFileItem(list, f);
-				}
+				renderBucketItems(section, bucket.notes, bucket.files);
 			}
 			return;
 		}
 
-		const list = resultsWrap.createDiv({ cls: 'para-agenda-list' });
-		for (const res of filtered) {
-			renderResourceRow(list, plugin, res, usageMap.get(res.path) ?? 0);
-		}
-		for (const f of filteredFiles) {
-			renderFileItem(list, f);
-		}
+		renderBucketItems(resultsWrap, filteredNotes, filteredFiles);
 	};
 
 	if (totalResources > 0 || state.query.trim().length > 0) {
 		renderSearchBox(parent, {
 			value: state.query,
-			placeholder: 'Kaynak notu, PDF, görsel veya alan ara…',
+			placeholder: 'Not, PDF, görsel, uzantı (.pdf, .png, .xlsx) veya alan ara…',
 			ariaLabel: 'Kaynak ara',
 			onInput: (next) => {
 				onQueryOnly(next);
@@ -307,21 +452,27 @@ export function renderResourcesView(
 	renderResults(state.query);
 }
 
-function renderCreateResourceBar(
+// ---------------------------------------------------------------------------
+// Dual Create Note + Binary Import / OS Drag-and-Drop Bar
+
+function renderCreateAndImportBar(
 	parent: HTMLElement,
 	plugin: ParaCommandPlugin,
 	areaNames: string[],
 	state: ResourcesViewState,
 ): void {
-	const bar = parent.createDiv({ cls: 'para-add-task-bar' });
-	const icon = bar.createSpan({ cls: 'para-capture-icon', attr: { 'aria-hidden': 'true' } });
+	const bar = parent.createDiv({ cls: 'para-add-task-bar para-res-create-bar' });
+	const icon = bar.createSpan({
+		cls: 'para-capture-icon',
+		attr: { 'aria-hidden': 'true' },
+	});
 	setIcon(icon, 'book-open');
 
 	const input = bar.createEl('input', {
 		cls: 'para-capture-input para-add-task-title',
 		attr: {
 			type: 'text',
-			placeholder: 'Yeni kaynak notu ekle…',
+			placeholder: 'Yeni kaynak notu ekle veya PDF/görsel sürükle…',
 			'aria-label': 'Yeni kaynak notu başlığı',
 		},
 	});
@@ -349,21 +500,102 @@ function renderCreateResourceBar(
 		distillSelect.value = state.distill;
 	}
 
-	const btn = bar.createEl('button', {
+	const hiddenFileInput = bar.createEl('input', {
+		cls: 'is-hidden',
+		attr: {
+			type: 'file',
+			multiple: 'multiple',
+			'aria-hidden': 'true',
+		},
+	});
+
+	const uploadBtn = bar.createEl('button', {
+		cls: 'para-btn para-btn-sm para-btn-ghost',
+		attr: {
+			type: 'button',
+			title: 'Bilgisayardan PDF, görsel, tablo veya belge yükle',
+		},
+	});
+	const upIcon = uploadBtn.createSpan({ cls: 'para-btn-icon' });
+	setIcon(upIcon, 'upload');
+	uploadBtn.createSpan({ text: 'Dosya ekle' });
+
+	const addNoteBtn = bar.createEl('button', {
 		cls: 'para-btn para-btn-sm para-btn-crimson para-capture-btn',
 		attr: { type: 'button' },
 	});
-	const bIcon = btn.createSpan({ cls: 'para-btn-icon' });
+	const bIcon = addNoteBtn.createSpan({ cls: 'para-btn-icon' });
 	setIcon(bIcon, 'plus');
-	btn.createSpan({ text: 'Kaynak ekle' });
+	addNoteBtn.createSpan({ text: 'Not ekle' });
 
-	const submit = async (): Promise<void> => {
+	const importFiles = async (fileList: FileList | null): Promise<void> => {
+		if (!fileList || fileList.length === 0) return;
+		const chosenArea = areaSelect.value || undefined;
+		uploadBtn.disabled = true;
+		let imported = 0;
+		try {
+			for (const extFile of Array.from(fileList)) {
+				const buf = await extFile.arrayBuffer();
+				await plugin.actions.importBinaryResource(extFile.name, buf, chosenArea);
+				imported++;
+			}
+			new Notice(
+				chosenArea
+					? `${imported} dosya eklendi → ${chosenArea}`
+					: `${imported} dosya Resources kütüphanesine eklendi`,
+			);
+		} catch (error) {
+			const msg = error instanceof Error ? error.message : String(error);
+			new Notice(`Dosya aktarılamadı: ${msg}`);
+		} finally {
+			uploadBtn.disabled = false;
+			hiddenFileInput.value = '';
+		}
+	};
+
+	uploadBtn.addEventListener('click', () => {
+		hiddenFileInput.click();
+	});
+	hiddenFileInput.addEventListener('change', () => {
+		void importFiles(hiddenFileInput.files);
+	});
+
+	// Drag-and-drop binary file import anywhere on the Resources screen
+	let dragDepth = 0;
+	const hasExternalFiles = (evt: DragEvent): boolean =>
+		Boolean(evt.dataTransfer?.types.includes('Files'));
+
+	parent.addEventListener('dragenter', (evt) => {
+		if (!hasExternalFiles(evt)) return;
+		evt.preventDefault();
+		dragDepth++;
+		bar.addClass('para-res-drop-active');
+	});
+	parent.addEventListener('dragover', (evt) => {
+		if (!hasExternalFiles(evt)) return;
+		evt.preventDefault();
+		if (evt.dataTransfer) evt.dataTransfer.dropEffect = 'copy';
+	});
+	parent.addEventListener('dragleave', (evt) => {
+		if (!hasExternalFiles(evt)) return;
+		dragDepth = Math.max(0, dragDepth - 1);
+		if (dragDepth === 0) bar.removeClass('para-res-drop-active');
+	});
+	parent.addEventListener('drop', (evt) => {
+		if (!hasExternalFiles(evt)) return;
+		evt.preventDefault();
+		dragDepth = 0;
+		bar.removeClass('para-res-drop-active');
+		void importFiles(evt.dataTransfer?.files ?? null);
+	});
+
+	const submitNote = async (): Promise<void> => {
 		const value = input.value.trim();
 		if (!value) {
 			input.focus();
 			return;
 		}
-		btn.disabled = true;
+		addNoteBtn.disabled = true;
 		input.disabled = true;
 		try {
 			const selectedArea = areaSelect.value || undefined;
@@ -384,22 +616,25 @@ function renderCreateResourceBar(
 			const msg = error instanceof Error ? error.message : String(error);
 			new Notice(`Oluşturulamadı: ${msg}`);
 		} finally {
-			btn.disabled = false;
+			addNoteBtn.disabled = false;
 			input.disabled = false;
 			input.focus();
 		}
 	};
 
-	btn.addEventListener('click', () => void submit());
+	addNoteBtn.addEventListener('click', () => void submitNote());
 	input.addEventListener('keydown', (evt) => {
 		if (evt.key === 'Enter' && !evt.isComposing) {
 			evt.preventDefault();
-			void submit();
+			void submitNote();
 		}
 	});
 }
 
-function renderResourceRow(
+// ---------------------------------------------------------------------------
+// List Mode Rows (Notes & Multi-Format Attachments)
+
+function renderResourceNoteRow(
 	parent: HTMLElement,
 	plugin: ParaCommandPlugin,
 	res: ContainerItem,
@@ -407,11 +642,18 @@ function renderResourceRow(
 ): void {
 	const row = parent.createDiv({ cls: 'para-para-row para-resource-row' });
 	row.addEventListener('contextmenu', (evt) => {
-		showResourceContextMenu(evt, plugin, res);
+		showResourceNoteMenu(evt, plugin, res);
 	});
 
 	const main = row.createDiv({ cls: 'para-para-main' });
 	const titleLine = main.createDiv({ cls: 'para-inbox-meta' });
+
+	const noteIcon = titleLine.createSpan({
+		cls: 'para-att-icon',
+		attr: { 'aria-hidden': 'true' },
+	});
+	setIcon(noteIcon, 'file-text');
+
 	const titleBtn = titleLine.createEl('button', {
 		cls: 'para-agenda-title',
 		text: res.basename,
@@ -419,37 +661,8 @@ function renderResourceRow(
 	});
 	bindOpenFileHandlers(titleBtn, plugin.app, res.path);
 
-	const stage = res.distill ?? 'raw';
-	const stageChip = titleLine.createEl('button', {
-		cls:
-			stage === 'evergreen'
-				? 'para-chip para-chip-btn para-chip-ok'
-				: stage === 'summary'
-					? 'para-chip para-chip-btn para-chip-warn'
-					: 'para-chip para-chip-btn para-chip-muted',
-		text: DISTILL_LABELS[stage],
-		attr: { type: 'button', title: 'Damıtma aşamasını değiştir' },
-	});
-	stageChip.addEventListener('click', () => {
-		const f = getFile(plugin.app, res.path);
-		if (!f) return;
-		void plugin.actions.setResourceDistill(f, nextDistillStage(stage));
-	});
-
-	const areaChip = titleLine.createEl('button', {
-		cls: res.areaLink
-			? 'para-chip para-chip-btn'
-			: 'para-chip para-chip-btn para-chip-muted',
-		text: res.areaLink ? res.areaLink : '+ Alan',
-		attr: { type: 'button', title: 'Sorumluluk alanını bağla veya değiştir' },
-	});
-	areaChip.addEventListener('click', () => {
-		const f = getFile(plugin.app, res.path);
-		if (!f) return;
-		new AreaPickerModal(plugin.app, plugin, async (areaName) => {
-			await plugin.actions.setContainerArea(f, areaName);
-		}).open();
-	});
+	renderDistillChip(titleLine, plugin, res);
+	renderNoteAreaChip(titleLine, plugin, res);
 
 	if (usedInProjects > 0) {
 		titleLine.createSpan({
@@ -490,11 +703,408 @@ function renderResourceRow(
 	});
 	setIcon(moreBtn, 'more-horizontal');
 	moreBtn.addEventListener('click', (evt) => {
-		showResourceContextMenu(evt, plugin, res);
+		showResourceNoteMenu(evt, plugin, res);
 	});
 }
 
-function showResourceContextMenu(
+function renderResourceFileRow(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+	usedInProjects: number,
+	companionPath?: string,
+): void {
+	const row = parent.createDiv({ cls: 'para-para-row para-att-row para-res-file-row' });
+	row.addEventListener('contextmenu', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
+	});
+
+	// Optional local image thumbnail preview
+	const tfile = plugin.app.vault.getAbstractFileByPath(att.path);
+	if (tfile instanceof TFile && isImageExtension(att.extension)) {
+		const thumbWrap = row.createEl('button', {
+			cls: 'para-res-thumb-mini',
+			attr: { type: 'button', title: `${att.name} önizlemesini aç` },
+		});
+		thumbWrap.createEl('img', {
+			cls: 'para-res-thumb-img',
+			attr: {
+				src: plugin.app.vault.getResourcePath(tfile),
+				alt: att.basename,
+				loading: 'lazy',
+			},
+		});
+		bindOpenFileHandlers(thumbWrap, plugin.app, att.path);
+	}
+
+	const main = row.createDiv({ cls: 'para-para-main' });
+	const titleRow = main.createDiv({ cls: 'para-att-title-row' });
+
+	if (!isImageExtension(att.extension)) {
+		const extIcon = titleRow.createSpan({
+			cls: 'para-att-icon',
+			attr: { 'aria-hidden': 'true' },
+		});
+		setIcon(extIcon, iconForExtension(att.extension));
+	}
+
+	const titleBtn = titleRow.createEl('button', {
+		cls: 'para-agenda-title',
+		text: att.name,
+		attr: { type: 'button', title: `${att.path} (Ctrl+Alt+Tık: yan bölme)` },
+	});
+	bindOpenFileHandlers(titleBtn, plugin.app, att.path);
+
+	if (att.extension) {
+		titleRow.createSpan({
+			cls: `para-chip para-att-ext para-att-ext-${classifyAttachmentFormat(att.extension)}`,
+			text: att.extension.toUpperCase(),
+		});
+	}
+
+	renderFileAreaChip(titleRow, plugin, att);
+
+	if (usedInProjects > 0) {
+		titleRow.createSpan({
+			cls: 'para-chip para-chip-ok',
+			text: `${usedInProjects} projede`,
+		});
+	}
+
+	const subMeta = [
+		formatFileSize(att.size),
+		att.subpath && att.subpath.includes('/') ? att.subpath : undefined,
+		companionPath ? 'Özet notu bağlı' : undefined,
+	]
+		.filter(Boolean)
+		.join(' · ');
+	main.createDiv({ cls: 'para-agenda-sub', text: subMeta });
+
+	const actions = row.createDiv({ cls: 'para-inbox-actions' });
+	renderCompanionNoteButton(actions, plugin, att, companionPath);
+
+	const useBtn = actions.createEl('button', {
+		cls: 'para-btn para-btn-sm',
+		text: 'Projede kullan',
+		attr: { type: 'button', title: 'Bu dosyayı referans alan yeni proje başlat' },
+	});
+	useBtn.addEventListener('click', () => {
+		const areaGuess = att.subpath?.split('/')[0];
+		new NewProjectModal(plugin.app, plugin, {
+			initialArea: areaGuess,
+			initialLinks: [{ path: att.path, basename: att.name }],
+			onCreated: (file) => plugin.openProjectDetail(file.path),
+		}).open();
+	});
+
+	const moreBtn = actions.createEl('button', {
+		cls: 'para-agenda-play para-row-more',
+		attr: { type: 'button', 'aria-label': 'Dosya işlemleri', title: 'Daha fazla işlem' },
+	});
+	setIcon(moreBtn, 'more-horizontal');
+	moreBtn.addEventListener('click', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Visual Card / Gallery Mode (`Kart`)
+
+function renderResourceNoteCard(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	res: ContainerItem,
+	usedInProjects: number,
+): void {
+	const card = parent.createDiv({ cls: 'para-res-card' });
+	card.addEventListener('contextmenu', (evt) => {
+		showResourceNoteMenu(evt, plugin, res);
+	});
+
+	const head = card.createDiv({ cls: 'para-res-card-head' });
+	const badges = head.createDiv({ cls: 'para-inbox-meta' });
+	renderDistillChip(badges, plugin, res);
+	renderNoteAreaChip(badges, plugin, res);
+	if (usedInProjects > 0) {
+		badges.createSpan({
+			cls: 'para-chip para-chip-ok',
+			text: `${usedInProjects} projede`,
+		});
+	}
+
+	const moreBtn = head.createEl('button', {
+		cls: 'para-icon-btn',
+		attr: { type: 'button', 'aria-label': 'Kaynak menüsü' },
+	});
+	setIcon(moreBtn, 'more-horizontal');
+	moreBtn.addEventListener('click', (evt) => {
+		showResourceNoteMenu(evt, plugin, res);
+	});
+
+	const titleBtn = card.createEl('button', {
+		cls: 'para-res-card-title',
+		text: res.basename,
+		attr: { type: 'button', title: res.path },
+	});
+	bindOpenFileHandlers(titleBtn, plugin.app, res.path);
+
+	const excerptEl = card.createDiv({ cls: 'para-res-card-excerpt' });
+	void fillResourceExcerpt(plugin.app, res.path, excerptEl, 160);
+
+	const foot = card.createDiv({ cls: 'para-res-card-foot' });
+	const splitBtn = foot.createEl('button', {
+		cls: 'para-btn para-btn-sm para-btn-ghost',
+		text: 'Yana aç',
+		attr: { type: 'button' },
+	});
+	splitBtn.addEventListener('click', (evt) => {
+		void openVaultFile(plugin.app, res.path, evt, 'split');
+	});
+
+	const useBtn = foot.createEl('button', {
+		cls: 'para-btn para-btn-sm',
+		text: 'Projede kullan',
+		attr: { type: 'button' },
+	});
+	useBtn.addEventListener('click', () => {
+		new NewProjectModal(plugin.app, plugin, {
+			initialArea: res.areaLink,
+			initialLinks: [{ path: res.path, basename: res.basename }],
+			onCreated: (file) => plugin.openProjectDetail(file.path),
+		}).open();
+	});
+}
+
+function renderResourceFileCard(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+	usedInProjects: number,
+	companionPath?: string,
+): void {
+	const card = parent.createDiv({ cls: 'para-res-card para-res-card-file' });
+	card.addEventListener('contextmenu', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
+	});
+
+	const fmtKind = classifyAttachmentFormat(att.extension);
+	const tfile = plugin.app.vault.getAbstractFileByPath(att.path);
+
+	// Visual media header (image preview or format emblem)
+	const preview = card.createEl('button', {
+		cls: `para-res-card-preview para-res-preview-${fmtKind}`,
+		attr: { type: 'button', title: `${att.name} dosyasını aç` },
+	});
+	bindOpenFileHandlers(preview, plugin.app, att.path);
+
+	if (tfile instanceof TFile && isImageExtension(att.extension)) {
+		preview.createEl('img', {
+			cls: 'para-res-card-img',
+			attr: {
+				src: plugin.app.vault.getResourcePath(tfile),
+				alt: att.basename,
+				loading: 'lazy',
+			},
+		});
+	} else {
+		const emblem = preview.createDiv({ cls: 'para-res-card-emblem' });
+		const eIcon = emblem.createSpan({ cls: 'para-res-emblem-icon' });
+		setIcon(eIcon, iconForExtension(att.extension));
+		emblem.createSpan({
+			cls: 'para-res-emblem-ext',
+			text: (att.extension || 'DOSYA').toUpperCase(),
+		});
+	}
+
+	const head = card.createDiv({ cls: 'para-res-card-head' });
+	const badges = head.createDiv({ cls: 'para-inbox-meta' });
+	if (att.extension) {
+		badges.createSpan({
+			cls: `para-chip para-att-ext para-att-ext-${fmtKind}`,
+			text: att.extension.toUpperCase(),
+		});
+	}
+	renderFileAreaChip(badges, plugin, att);
+	if (usedInProjects > 0) {
+		badges.createSpan({
+			cls: 'para-chip para-chip-ok',
+			text: `${usedInProjects} projede`,
+		});
+	}
+
+	const moreBtn = head.createEl('button', {
+		cls: 'para-icon-btn',
+		attr: { type: 'button', 'aria-label': 'Dosya işlemleri' },
+	});
+	setIcon(moreBtn, 'more-horizontal');
+	moreBtn.addEventListener('click', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
+	});
+
+	const titleBtn = card.createEl('button', {
+		cls: 'para-res-card-title',
+		text: att.name,
+		attr: { type: 'button', title: att.path },
+	});
+	bindOpenFileHandlers(titleBtn, plugin.app, att.path);
+
+	card.createDiv({
+		cls: 'para-agenda-sub',
+		text: [
+			formatFileSize(att.size),
+			companionPath ? 'Özet notu hazır' : undefined,
+		]
+			.filter(Boolean)
+			.join(' · '),
+	});
+
+	const foot = card.createDiv({ cls: 'para-res-card-foot' });
+	renderCompanionNoteButton(foot, plugin, att, companionPath);
+
+	const useBtn = foot.createEl('button', {
+		cls: 'para-btn para-btn-sm',
+		text: 'Projede kullan',
+		attr: { type: 'button' },
+	});
+	useBtn.addEventListener('click', () => {
+		new NewProjectModal(plugin.app, plugin, {
+			initialArea: att.subpath?.split('/')[0],
+			initialLinks: [{ path: att.path, basename: att.name }],
+			onCreated: (file) => plugin.openProjectDetail(file.path),
+		}).open();
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Shared Chips, Companion Note Action & Context Menus
+
+function renderDistillChip(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	res: ContainerItem,
+): void {
+	const stage = res.distill ?? 'raw';
+	const stageChip = parent.createEl('button', {
+		cls:
+			stage === 'evergreen'
+				? 'para-chip para-chip-btn para-chip-ok'
+				: stage === 'summary'
+					? 'para-chip para-chip-btn para-chip-warn'
+					: 'para-chip para-chip-btn para-chip-muted',
+		text: DISTILL_LABELS[stage],
+		attr: { type: 'button', title: 'Damıtma aşamasını değiştir' },
+	});
+	stageChip.addEventListener('click', () => {
+		const f = getFile(plugin.app, res.path);
+		if (!f) return;
+		void plugin.actions.setResourceDistill(f, nextDistillStage(stage));
+	});
+}
+
+function renderNoteAreaChip(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	res: ContainerItem,
+): void {
+	const areaChip = parent.createEl('button', {
+		cls: res.areaLink
+			? 'para-chip para-chip-btn'
+			: 'para-chip para-chip-btn para-chip-muted',
+		text: res.areaLink ? res.areaLink : '+ Alan',
+		attr: { type: 'button', title: 'Sorumluluk alanını bağla veya değiştir' },
+	});
+	areaChip.addEventListener('click', () => {
+		const f = getFile(plugin.app, res.path);
+		if (!f) return;
+		new AreaPickerModal(plugin.app, plugin, async (areaName) => {
+			await plugin.actions.setContainerArea(f, areaName);
+		}).open();
+	});
+}
+
+function renderFileAreaChip(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+): void {
+	const currentArea = att.subpath?.split('/')[0]?.trim() || '';
+	const chip = parent.createEl('button', {
+		cls: currentArea
+			? 'para-chip para-chip-btn'
+			: 'para-chip para-chip-btn para-chip-muted',
+		text: currentArea || '+ Alan',
+		attr: {
+			type: 'button',
+			title: 'Dosyayı alan klasörüne taşı veya genel havuza al',
+		},
+	});
+	chip.addEventListener('click', () => {
+		const f = getFile(plugin.app, att.path);
+		if (!f) return;
+		new AreaPickerModal(plugin.app, plugin, async (areaName) => {
+			const resRoot = rootFolderFor('resource', plugin.settings.folders);
+			const target = areaName ? joinPath(resRoot, areaName) : resRoot;
+			await plugin.actions.moveAttachmentToFolder(
+				f,
+				target,
+				areaName
+					? `Kaynak alana bağlandı: ${att.name}`
+					: `Kaynak genel havuza alındı: ${att.name}`,
+			);
+		}).open();
+	});
+}
+
+function renderCompanionNoteButton(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+	companionPath?: string,
+): void {
+	const btn = parent.createEl('button', {
+		cls: companionPath
+			? 'para-btn para-btn-sm para-btn-selected'
+			: 'para-btn para-btn-sm para-btn-ghost',
+		attr: {
+			type: 'button',
+			title: companionPath
+				? 'Dosyayı ve bağlı özet notunu yan yana aç'
+				: 'Bu dosya için para: resource özet notu oluştur ve yan yana aç',
+		},
+	});
+	const icon = btn.createSpan({ cls: 'para-btn-icon' });
+	setIcon(icon, companionPath ? 'book-open-check' : 'file-plus-2');
+	btn.createSpan({ text: 'Özet notu' });
+
+	btn.addEventListener('click', () => {
+		void openOrCreateCompanionSplit(plugin, att);
+	});
+}
+
+async function openOrCreateCompanionSplit(
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+): Promise<void> {
+	const f = getFile(plugin.app, att.path);
+	if (!f) return;
+	try {
+		const areaGuess = att.subpath?.split('/')[0]?.trim();
+		const { file: note, created } = await plugin.actions.openOrCreateCompanionNote(
+			f,
+			areaGuess,
+		);
+		await openVaultFile(plugin.app, att.path, undefined, 'tab');
+		await openVaultFile(plugin.app, note.path, undefined, 'split');
+		if (created) {
+			new Notice(`Eşlikçi özet notu oluşturuldu: ${note.basename}`);
+		}
+	} catch (error) {
+		const msg = error instanceof Error ? error.message : String(error);
+		new Notice(`Özet notu açılamadı: ${msg}`);
+	}
+}
+
+function showResourceNoteMenu(
 	evt: MouseEvent,
 	plugin: ParaCommandPlugin,
 	res: ContainerItem,
@@ -592,6 +1202,101 @@ function showResourceContextMenu(
 	menu.showAtMouseEvent(evt);
 }
 
+function showResourceFileMenu(
+	evt: MouseEvent,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+	companionPath?: string,
+): void {
+	evt.preventDefault();
+	evt.stopPropagation();
+
+	const f = getFile(plugin.app, att.path);
+	if (!f) return;
+	const folders = plugin.settings.folders;
+	const menu = new Menu();
+
+	menu.addItem((i) =>
+		i
+			.setTitle('Dosyayı aç')
+			.setIcon(iconForExtension(att.extension))
+			.onClick(() => void openVaultFile(plugin.app, att.path, evt, 'tab')),
+	);
+	menu.addItem((i) =>
+		i
+			.setTitle('Yan bölmede aç')
+			.setIcon('columns-2')
+			.onClick(() => void openVaultFile(plugin.app, att.path, evt, 'split')),
+	);
+	menu.addItem((i) =>
+		i
+			.setTitle(
+				companionPath
+					? 'Özet notuyla yan yana aç'
+					: 'Eşlikçi özet notu oluştur',
+			)
+			.setIcon('file-plus-2')
+			.onClick(() => void openOrCreateCompanionSplit(plugin, att)),
+	);
+
+	menu.addSeparator();
+
+	menu.addItem((i) =>
+		i
+			.setTitle('Bu dosyadan yeni proje başlat')
+			.setIcon('folder-plus')
+			.onClick(() => {
+				new NewProjectModal(plugin.app, plugin, {
+					initialArea: att.subpath?.split('/')[0],
+					initialLinks: [{ path: att.path, basename: att.name }],
+					onCreated: (proj) => plugin.openProjectDetail(proj.path),
+				}).open();
+			}),
+	);
+	menu.addItem((i) =>
+		i
+			.setTitle('Alan bağla / değiştir…')
+			.setIcon('layers')
+			.onClick(() => {
+				new AreaPickerModal(plugin.app, plugin, async (areaName) => {
+					const resRoot = rootFolderFor('resource', folders);
+					const target = areaName ? joinPath(resRoot, areaName) : resRoot;
+					await plugin.actions.moveAttachmentToFolder(f, target);
+				}).open();
+			}),
+	);
+	menu.addItem((i) =>
+		i
+			.setTitle('Projeye taşı…')
+			.setIcon('folder-kanban')
+			.onClick(() => {
+				new ProjectPickerModal(plugin.app, plugin, (proj) => {
+					if (!proj) return;
+					const pf = plugin.app.vault.getAbstractFileByPath(proj.path);
+					if (!(pf instanceof TFile) || !pf.parent) return;
+					void plugin.actions
+						.moveAttachmentToFolder(f, pf.parent.path)
+						.then(() => new Notice(`Projeye taşındı: ${proj.basename}`));
+				}).open();
+			}),
+	);
+
+	menu.addSeparator();
+
+	menu.addItem((i) =>
+		i
+			.setTitle('Arşivle')
+			.setIcon('archive')
+			.onClick(() => {
+				void plugin.actions
+					.moveAttachmentToFolder(f, rootFolderFor('archive', folders))
+					.then(() => new Notice(`Arşive taşındı: ${att.name}`));
+			}),
+	);
+
+	menu.showAtMouseEvent(evt);
+}
+
 /** Counts how many active/waiting project notes link to each resource path. */
 function computeProjectUsageMap(
 	app: App,
@@ -615,10 +1320,38 @@ function computeProjectUsageMap(
 	return counts;
 }
 
+/** Maps an attachment path to its existing `para: resource` companion note path, if any. */
+function computeCompanionNoteMap(
+	app: App,
+	resourceNotes: readonly ContainerItem[],
+	resourceFiles: readonly AttachmentItem[],
+): Map<string, string> {
+	const out = new Map<string, string>();
+	const resolved = app.metadataCache.resolvedLinks ?? {};
+	const byLowerTitle = new Map<string, string>();
+	for (const note of resourceNotes) {
+		byLowerTitle.set(note.basename.toLowerCase(), note.path);
+		const links = resolved[note.path];
+		if (links) {
+			for (const targetPath of Object.keys(links)) {
+				if (!out.has(targetPath)) out.set(targetPath, note.path);
+			}
+		}
+	}
+	for (const f of resourceFiles) {
+		if (out.has(f.path)) continue;
+		const expected = `${f.basename} - notlar`.toLowerCase();
+		const match = byLowerTitle.get(expected);
+		if (match) out.set(f.path, match);
+	}
+	return out;
+}
+
 async function fillResourceExcerpt(
 	app: App,
 	path: string,
 	target: HTMLElement,
+	maxChars = 130,
 ): Promise<void> {
 	const file = app.vault.getAbstractFileByPath(path);
 	if (!(file instanceof TFile)) {
@@ -628,7 +1361,7 @@ async function fillResourceExcerpt(
 	try {
 		const content = await app.vault.cachedRead(file);
 		if (!target.isConnected) return;
-		const excerpt = extractExcerpt(content, 130);
+		const excerpt = extractExcerpt(content, maxChars);
 		if (excerpt) {
 			target.setText(excerpt);
 		} else {

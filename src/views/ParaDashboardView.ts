@@ -41,9 +41,11 @@ export class ParaDashboardView extends ItemView {
 	private plannerFilter = '';
 	private resourcesState: ResourcesViewState = {
 		query: '',
+		format: 'all',
 		distill: 'all',
 		area: 'all',
 		groupByArea: false,
+		layout: 'list',
 	};
 	private archiveQuery = '';
 	private reviewStep = 0;

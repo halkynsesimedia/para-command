@@ -17,6 +17,7 @@ import {
 import { cloneFrontmatter, UndoStack } from '../src/data/undo';
 import { DEFAULT_SETTINGS, mergeSettings } from '../src/settings/settings';
 import type { AttachmentItem, ParaItem } from '../src/types';
+import { classifyAttachmentFormat, isImageExtension } from '../src/utils/format';
 import { bucketForTime, defaultTimeForBucket } from '../src/utils/plannerBuckets';
 import { parseQuickTaskInput } from '../src/utils/quickParse';
 
@@ -386,5 +387,16 @@ describe('non-Markdown PARA attachments (PDF, images, docs)', () => {
 		assert.equal(attachmentsInPara(snap, 'resource').length, 2);
 		assert.equal(attachmentsInFolder(snap, '1 Projects/Web').length, 1);
 		assert.equal(attachmentsInArea(snap, 'Finans', ['1 Projects/Web']).length, 3);
+	});
+
+	it('classifies attachment extensions into doc, image, and data formats', () => {
+		assert.equal(classifyAttachmentFormat('PDF'), 'doc');
+		assert.equal(classifyAttachmentFormat('docx'), 'doc');
+		assert.equal(classifyAttachmentFormat('png'), 'image');
+		assert.equal(classifyAttachmentFormat('WEBP'), 'image');
+		assert.equal(classifyAttachmentFormat('xlsx'), 'data');
+		assert.equal(classifyAttachmentFormat('mp4'), 'data');
+		assert.equal(isImageExtension('jpg'), true);
+		assert.equal(isImageExtension('pdf'), false);
 	});
 });

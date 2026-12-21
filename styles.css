@@ -4711,3 +4711,194 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 	line-height: 1;
 	font-variant-numeric: normal;
 }
+
+/* --------------------------------------------------------------------------
+ * Multi-Format Resources Hub (Drag-Drop, Format Axis, Thumbnails & Card Grid)
+ * ------------------------------------------------------------------------ */
+
+.para-ui.para-ui.para-ui .para-res-create-bar.para-res-drop-active {
+	border-color: var(--para-accent);
+	background-color: rgba(255, 59, 48, 0.08);
+	box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.18);
+}
+
+.para-ui.para-ui.para-ui .para-resource-distill-bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: -2px 0 14px;
+}
+
+.para-ui.para-ui.para-ui .para-chip.para-chip-selected {
+	border-color: var(--para-accent);
+	background-color: var(--para-accent-tint);
+	color: #ffffff;
+}
+
+/* Semantic extension tags */
+.para-ui.para-ui.para-ui .para-chip.para-att-ext-doc {
+	border-color: rgba(255, 59, 48, 0.38);
+	background-color: rgba(255, 59, 48, 0.11);
+	color: #ff867e;
+}
+
+.para-ui.para-ui.para-ui .para-chip.para-att-ext-image {
+	border-color: rgba(56, 189, 248, 0.38);
+	background-color: rgba(56, 189, 248, 0.11);
+	color: #7dd3fc;
+}
+
+.para-ui.para-ui.para-ui .para-chip.para-att-ext-data {
+	border-color: rgba(250, 204, 21, 0.38);
+	background-color: rgba(250, 204, 21, 0.11);
+	color: #fde047;
+}
+
+/* Inline 44x44 thumbnail in List mode */
+.para-ui.para-ui.para-ui .para-res-thumb-mini {
+	width: 46px;
+	height: 46px;
+	border-radius: 10px;
+	overflow: hidden;
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	background-color: #0d0d0f;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 12px;
+	transition: border-color 130ms ease, transform 130ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-res-thumb-mini:hover {
+	border-color: rgba(255, 255, 255, 0.25);
+	transform: scale(1.03);
+}
+
+.para-ui.para-ui.para-ui .para-res-thumb-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+/* Visual Card / Gallery Grid (`Kart` view) */
+.para-ui.para-ui.para-ui .para-res-card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-res-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	background-color: #111113;
+	border: 1px solid rgba(255, 255, 255, 0.075);
+	border-radius: 20px;
+	transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-res-card:hover {
+	border-color: rgba(255, 255, 255, 0.16);
+}
+
+.para-ui.para-ui.para-ui .para-res-card-preview {
+	width: 100%;
+	height: 136px;
+	border-radius: 13px;
+	overflow: hidden;
+	background-color: #0b0b0e;
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+}
+
+.para-ui.para-ui.para-ui .para-res-card-preview.para-res-preview-doc {
+	background: radial-gradient(circle at 50% 35%, rgba(255, 59, 48, 0.13), #0b0b0e 72%);
+}
+
+.para-ui.para-ui.para-ui .para-res-card-preview.para-res-preview-data {
+	background: radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.12), #0b0b0e 72%);
+}
+
+.para-ui.para-ui.para-ui .para-res-card-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.para-ui.para-ui.para-ui .para-res-card-emblem {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	color: var(--para-muted);
+}
+
+.para-ui.para-ui.para-ui .para-res-emblem-icon svg {
+	width: 28px;
+	height: 28px;
+	stroke-width: 1.75;
+}
+
+.para-ui.para-ui.para-ui .para-res-preview-doc .para-res-emblem-icon {
+	color: #ff6b61;
+}
+
+.para-ui.para-ui.para-ui .para-res-preview-data .para-res-emblem-icon {
+	color: #fde047;
+}
+
+.para-ui.para-ui.para-ui .para-res-emblem-ext {
+	font-size: 11px;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-res-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-res-card-title {
+	color: var(--para-text);
+	font-size: 14.5px;
+	font-weight: 680;
+	text-align: left;
+	line-height: 1.35;
+	word-break: break-word;
+	transition: color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-res-card-title:hover {
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-res-card-excerpt {
+	color: var(--para-muted);
+	font-size: 12.5px;
+	line-height: 1.48;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.para-ui.para-ui.para-ui .para-res-card-foot {
+	margin-top: auto;
+	padding-top: 8px;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}

@@ -606,6 +606,73 @@ export class ParaActions {
 		return file.path;
 	}
 
+	/**
+	 * Imports an external binary file (drag-and-drop or file picker) directly
+	 * into `3 Resources/` (or `3 Resources/<Area>/` when an Area is chosen).
+	 */
+	async importBinaryResource(
+		rawFileName: string,
+		data: ArrayBuffer,
+		area?: string,
+	): Promise<TFile> {
+		const dotIdx = rawFileName.lastIndexOf('.');
+		const rawBase = dotIdx > 0 ? rawFileName.slice(0, dotIdx) : rawFileName;
+		const ext = dotIdx > 0 ? rawFileName.slice(dotIdx + 1).toLowerCase() : '';
+		const cleanBase = sanitizeName(rawBase) || `Kaynak ${todayISO()}`;
+		const areaFolder = area?.trim() ? sanitizeName(area.trim()) : '';
+		const targetFolder = areaFolder
+			? joinPath(this.folders.resources, areaFolder)
+			: this.folders.resources;
+		await this.ensureFolder(targetFolder);
+		const targetPath =
+			ext === 'md'
+				? await this.uniqueFilePath(targetFolder, cleanBase)
+				: await this.uniqueAttachmentPath(targetFolder, cleanBase, ext);
+		return this.app.vault.createBinary(targetPath, data);
+	}
+
+	/**
+	 * Finds or creates a Markdown `para: resource` companion note for a PDF,
+	 * image, or document so the user can write Progressive Summarization notes
+	 * alongside a non-Markdown asset.
+	 */
+	async openOrCreateCompanionNote(
+		attachment: TFile,
+		areaHint?: string,
+	): Promise<{ file: TFile; created: boolean }> {
+		const companionTitle = `${sanitizeName(attachment.basename) || 'Kaynak'} - Notlar`;
+		const resolved = this.app.metadataCache.resolvedLinks;
+		for (const md of this.app.vault.getMarkdownFiles()) {
+			if (md.basename.toLowerCase() === companionTitle.toLowerCase()) {
+				return { file: md, created: false };
+			}
+			const links = resolved?.[md.path];
+			if (
+				links &&
+				links[attachment.path] &&
+				md.path.startsWith(`${this.folders.resources}/`)
+			) {
+				return { file: md, created: false };
+			}
+		}
+
+		const areaClean = areaHint?.trim();
+		const body = `![[${attachment.path}]]\n\n## Öne çıkan notlar\n\n- `;
+		const note = await this.createNote(
+			this.folders.resources,
+			companionTitle,
+			body,
+			{
+				para: 'resource',
+				status: 'active',
+				distill: 'summary',
+				area: areaClean ? `[[${areaClean}]]` : undefined,
+				created: todayISO(),
+			},
+		);
+		return { file: note, created: true };
+	}
+
 	// -----------------------------------------------------------------------
 	// Helpers
 
