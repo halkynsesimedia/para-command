@@ -81,6 +81,23 @@ export type TaskItem = FileInfo &
 
 export type ParaItem = ContainerItem | TaskItem;
 
+/** Non-Markdown file (PDF, image, office doc, media) inside a PARA folder. */
+export interface AttachmentItem {
+	kind: 'attachment';
+	path: string;
+	name: string;
+	basename: string;
+	extension: string;
+	/** Parent folder path, '' for the vault root. */
+	parent: string;
+	mtime: number;
+	size: number;
+	/** PARA root bucket this file lives under. */
+	para: ParaKind;
+	/** Relative subfolder inside the PARA root (e.g. Project or Area name). */
+	subpath?: string;
+}
+
 /** Folder names of the first-level PARA layout. */
 export interface FolderSettings {
 	inbox: string;

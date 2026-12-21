@@ -1,8 +1,11 @@
 import { App, Notice, setIcon, TFile } from 'obsidian';
 import { dateBoundsForRange } from '../../data/focusMap';
+import { rootFolderFor } from '../../data/paths';
 import {
 	activeProjects,
 	areas,
+	attachmentsInArea,
+	attachmentsInPara,
 	implicitAreaNames,
 	openTasksOf,
 	projectsInArea,
@@ -15,6 +18,7 @@ import type { ContainerItem } from '../../types';
 import { todayISO } from '../../utils/dates';
 import { formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
+import { renderAttachmentRow } from './attachmentRow';
 import { renderEmptyState, renderHero } from './hero';
 
 /**
@@ -162,9 +166,16 @@ function renderAreaRow(
 	if (area.standard) {
 		main.createDiv({ cls: 'para-agenda-sub', text: area.standard });
 	}
+	const areaFilesCount = attachmentsInArea(
+		snap,
+		area.basename,
+		linkedProjects
+			.map((p) => p.parent)
+			.filter((f) => f && f !== area.parent),
+	).length;
 	main.createDiv({
 		cls: 'para-meta-text',
-		text: `${activeCount} aktif proje · ${linkedProjects.length} toplam · ${resourceCount} kaynak`,
+		text: `${activeCount} aktif proje · ${linkedProjects.length} toplam · ${resourceCount} kaynak${areaFilesCount > 0 ? ` · ${areaFilesCount} dosya` : ''}`,
 	});
 
 	const actions = row.createDiv({ cls: 'para-inbox-actions' });
@@ -213,10 +224,12 @@ export function renderArchiveView(
 			(a, b) =>
 				(b.archived ?? '').localeCompare(a.archived ?? '') || b.mtime - a.mtime,
 		);
+	const archivedFiles = attachmentsInPara(snap, 'archive');
+	const totalArchiveCount = all.length + archivedFiles.length;
 
 	renderHero(parent, {
 		heading: 'ARCHIVE',
-		subtitle: `${all.length} arşivlenmiş kayıt · Aktif çalışma alanında gizli`,
+		subtitle: `${all.length} arşivlenmiş not${archivedFiles.length > 0 ? ` · ${archivedFiles.length} dosya` : ''} · Aktif çalışma alanında gizli`,
 	});
 
 	let resultsWrap!: HTMLDivElement;
@@ -231,12 +244,20 @@ export function renderArchiveView(
 				(a.areaLink ?? '').toLowerCase().includes(q)
 			);
 		});
+		const files = archivedFiles.filter((f) => {
+			if (!q) return true;
+			return (
+				f.name.toLowerCase().includes(q) ||
+				f.extension.toLowerCase().includes(q) ||
+				(f.subpath ?? '').toLowerCase().includes(q)
+			);
+		});
 
-		if (items.length === 0) {
+		if (items.length === 0 && files.length === 0) {
 			renderEmptyState(resultsWrap, {
-				title: all.length === 0 ? 'Arşiv boş' : 'Aramaya uyan kayıt yok',
+				title: totalArchiveCount === 0 ? 'Arşiv boş' : 'Aramaya uyan kayıt yok',
 				description:
-					all.length === 0
+					totalArchiveCount === 0
 						? 'Tamamlanan projeler, eski notlar ve rafa kalkan fikirler silinmeden burada saklanır.'
 						: 'Farklı bir anahtar kelime dene.',
 			});
@@ -285,9 +306,34 @@ export function renderArchiveView(
 				});
 			});
 		}
+
+		for (const att of files) {
+			renderAttachmentRow(list, plugin, att, {
+				metaParts: [att.subpath],
+				renderExtraActions: (actions) => {
+					const restoreBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm para-btn-ghost',
+						text: "Resources'a al",
+						attr: { type: 'button' },
+					});
+					restoreBtn.addEventListener('click', () => {
+						const f = getFile(plugin.app, att.path);
+						if (!f) return;
+						const target = rootFolderFor('resource', plugin.settings.folders);
+						void plugin.actions
+							.moveAttachmentToFolder(
+								f,
+								target,
+								`Arşivden çıkarıldı: ${att.name}`,
+							)
+							.then(() => new Notice(`Resources'a taşındı: ${att.name}`));
+					});
+				},
+			});
+		}
 	};
 
-	if (all.length > 0 || query.trim().length > 0) {
+	if (totalArchiveCount > 0 || query.trim().length > 0) {
 		renderSearchBox(parent, {
 			value: query,
 			placeholder: 'Arşivde ara…',

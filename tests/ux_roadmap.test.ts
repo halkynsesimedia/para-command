@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { classifyAttachmentPath } from '../src/data/paths';
 import { parseFrontmatter } from '../src/data/schema';
 import {
 	areas,
+	attachmentsInArea,
+	attachmentsInFolder,
+	attachmentsInPara,
 	buildSnapshot,
 	implicitAreaNames,
 	openTaskCountInProjects,
@@ -12,7 +16,7 @@ import {
 } from '../src/data/selectors';
 import { cloneFrontmatter, UndoStack } from '../src/data/undo';
 import { DEFAULT_SETTINGS, mergeSettings } from '../src/settings/settings';
-import type { ParaItem } from '../src/types';
+import type { AttachmentItem, ParaItem } from '../src/types';
 import { bucketForTime, defaultTimeForBucket } from '../src/utils/plannerBuckets';
 import { parseQuickTaskInput } from '../src/utils/quickParse';
 
@@ -333,5 +337,54 @@ describe('dot widgets metrics (streak & weekly activity)', () => {
 	it('defaults showDotWidgets to true and merges overrides', () => {
 		assert.equal(DEFAULT_SETTINGS.showDotWidgets, true);
 		assert.equal(mergeSettings({ showDotWidgets: false }).showDotWidgets, false);
+	});
+});
+
+describe('non-Markdown PARA attachments (PDF, images, docs)', () => {
+	it('classifies attachment paths by PARA root and extracts relative subpath', () => {
+		const f = DEFAULT_SETTINGS.folders;
+		assert.deepEqual(classifyAttachmentPath('1 Projects/Web/Assets', f), {
+			para: 'project',
+			subpath: 'Web/Assets',
+		});
+		assert.deepEqual(classifyAttachmentPath('2 Areas/Finans', f), {
+			para: 'area',
+			subpath: 'Finans',
+		});
+		assert.deepEqual(classifyAttachmentPath('3 Resources', f), {
+			para: 'resource',
+		});
+		assert.equal(classifyAttachmentPath('Templates', f), null);
+	});
+
+	it('filters attachments by folder, para bucket, and area', () => {
+		const att = (
+			path: string,
+			parent: string,
+			para: AttachmentItem['para'],
+			subpath?: string,
+		): AttachmentItem => ({
+			kind: 'attachment',
+			path,
+			name: path.split('/').pop() ?? path,
+			basename: (path.split('/').pop() ?? path).replace(/\.[^.]+$/, ''),
+			extension: 'pdf',
+			parent,
+			mtime: 100,
+			size: 2048,
+			para,
+			subpath,
+		});
+
+		const snap = buildSnapshot([], () => null, [
+			att('1 Projects/Web/brief.pdf', '1 Projects/Web', 'project', 'Web'),
+			att('2 Areas/Finans/vergi.pdf', '2 Areas/Finans', 'area', 'Finans'),
+			att('3 Resources/Finans/rehber.pdf', '3 Resources/Finans', 'resource', 'Finans'),
+			att('3 Resources/genel.png', '3 Resources', 'resource'),
+		]);
+
+		assert.equal(attachmentsInPara(snap, 'resource').length, 2);
+		assert.equal(attachmentsInFolder(snap, '1 Projects/Web').length, 1);
+		assert.equal(attachmentsInArea(snap, 'Finans', ['1 Projects/Web']).length, 3);
 	});
 });

@@ -175,7 +175,7 @@ export class CloseProjectModal extends Modal {
 		const out: TFile[] = [];
 		const collect = (dir: TFolder): void => {
 			for (const child of dir.children) {
-				if (child instanceof TFile && child.extension === 'md') {
+				if (child instanceof TFile) {
 					if (child.path !== this.project.path) out.push(child);
 				} else if (child instanceof TFolder) {
 					collect(child);

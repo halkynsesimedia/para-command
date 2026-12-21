@@ -159,3 +159,31 @@ function containerFix(
 		reason: `Not ${root} klasöründe değil.`,
 	};
 }
+
+/**
+ * Classifies a non-Markdown file by which PARA root folder contains it,
+ * returning its `para` kind and optional relative subfolder inside that root.
+ */
+export function classifyAttachmentPath(
+	parentPath: string,
+	folders: FolderSettings,
+): { para: ParaKind; subpath?: string } | null {
+	const roots: Array<{ para: ParaKind; root: string }> = [
+		{ para: 'project', root: trimSlashes(folders.projects) },
+		{ para: 'area', root: trimSlashes(folders.areas) },
+		{ para: 'resource', root: trimSlashes(folders.resources) },
+		{ para: 'inbox', root: trimSlashes(folders.inbox) },
+		{ para: 'archive', root: trimSlashes(folders.archive) },
+	];
+	for (const { para, root } of roots) {
+		if (!root) continue;
+		if (parentPath === root) {
+			return { para };
+		}
+		if (parentPath.startsWith(`${root}/`)) {
+			const subpath = parentPath.slice(root.length + 1);
+			return { para, subpath: subpath || undefined };
+		}
+	}
+	return null;
+}

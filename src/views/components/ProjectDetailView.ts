@@ -1,4 +1,5 @@
 import { App, Notice, setIcon, TFile } from 'obsidian';
+import { projectFolderOf } from '../../data/paths';
 import {
 	compareByDistill,
 	DISTILL_LABELS,
@@ -6,6 +7,7 @@ import {
 	nextDistillStage,
 } from '../../data/resurface';
 import {
+	attachmentsInFolder,
 	compareTasks,
 	openTasksOf,
 	projectProgress,
@@ -14,13 +16,14 @@ import {
 	type ParaSnapshot,
 } from '../../data/selectors';
 import type ParaCommandPlugin from '../../main';
-import type { ContainerItem } from '../../types';
+import type { AttachmentItem, ContainerItem } from '../../types';
 import { AreaPickerModal } from '../../ui/AreaPickerModal';
 import { CloseProjectModal } from '../../ui/CloseProjectModal';
 import { addDays, todayISO } from '../../utils/dates';
 import { extractExcerpt } from '../../utils/excerpt';
 import { formatDueBadge, formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
+import { renderAttachmentRow } from './attachmentRow';
 import { renderEmptyState } from './hero';
 import { renderTaskRow } from './taskRow';
 
@@ -361,6 +364,33 @@ export function renderProjectDetailView(
 					void openVaultFile(plugin.app, res.path, evt, 'split');
 				});
 			}
+		}
+	}
+
+	// Project attachments (PDFs, images, office docs inside project folder or linked from note)
+	const folderPath = projectFolderOf(project);
+	const folderFiles = folderPath ? attachmentsInFolder(snap, folderPath) : [];
+	const attByPath = new Map<string, AttachmentItem>(folderFiles.map((a) => [a.path, a]));
+	const linkedMap = plugin.app.metadataCache.resolvedLinks[project.path] ?? {};
+	for (const targetPath of Object.keys(linkedMap)) {
+		if (attByPath.has(targetPath)) continue;
+		const match = snap.attachments.find((a) => a.path === targetPath);
+		if (match) attByPath.set(match.path, match);
+	}
+	const projectAttachments = [...attByPath.values()].sort((a, b) => b.mtime - a.mtime);
+
+	if (projectAttachments.length > 0) {
+		const filesGroup = parent.createDiv({ cls: 'para-group' });
+		const fHead = filesGroup.createDiv({ cls: 'para-group-head' });
+		fHead.createSpan({ cls: 'para-label', text: 'Proje dosyaları (PDF, görsel, belge)' });
+		fHead.createSpan({ cls: 'para-badge', text: String(projectAttachments.length) });
+		const fList = filesGroup.createDiv({ cls: 'para-agenda-list' });
+		for (const att of projectAttachments) {
+			renderAttachmentRow(fList, plugin, att, {
+				metaParts: [
+					folderPath && att.parent !== folderPath ? att.parent : undefined,
+				],
+			});
 		}
 	}
 

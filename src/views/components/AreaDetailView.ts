@@ -1,11 +1,13 @@
 import { App, Notice, setIcon, TFile } from 'obsidian';
 import { dateBoundsForRange } from '../../data/focusMap';
+import { projectFolderOf } from '../../data/paths';
 import {
 	compareByDistill,
 	DISTILL_LABELS,
 	nextDistillStage,
 } from '../../data/resurface';
 import {
+	attachmentsInArea,
 	nextTask,
 	openTaskCountInProjects,
 	openTasksOf,
@@ -23,6 +25,7 @@ import { todayISO } from '../../utils/dates';
 import { extractExcerpt } from '../../utils/excerpt';
 import { formatDueBadge, formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
+import { renderAttachmentRow } from './attachmentRow';
 import { renderEmptyState } from './hero';
 
 /**
@@ -358,6 +361,24 @@ export function renderAreaDetailView(
 				const f = plugin.app.vault.getAbstractFileByPath(res.path);
 				if (!(f instanceof TFile)) return;
 				void plugin.actions.setContainerArea(f, null);
+			});
+		}
+	}
+
+	// Linked non-Markdown files (PDFs, images, docs in Area/Resource/Project folders)
+	const linkedProjectFolders = [...activeLinked, ...waitingLinked]
+		.map((p) => projectFolderOf(p))
+		.filter((f): f is string => Boolean(f));
+	const areaAttachments = attachmentsInArea(snap, areaName, linkedProjectFolders);
+	if (areaAttachments.length > 0) {
+		const fGroup = parent.createDiv({ cls: 'para-group' });
+		const fHead = fGroup.createDiv({ cls: 'para-group-head' });
+		fHead.createSpan({ cls: 'para-label', text: 'Alan dosyaları (PDF, görsel, belge)' });
+		fHead.createSpan({ cls: 'para-badge', text: String(areaAttachments.length) });
+		const fList = fGroup.createDiv({ cls: 'para-agenda-list' });
+		for (const att of areaAttachments) {
+			renderAttachmentRow(fList, plugin, att, {
+				metaParts: [att.subpath || att.parent],
 			});
 		}
 	}

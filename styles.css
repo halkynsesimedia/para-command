@@ -4465,3 +4465,31 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 .para-ui.para-ui.para-ui .para-action-end {
 	margin-left: auto;
 }
+
+/* Non-Markdown attachment rows (PDF, images, docs) */
+.para-ui.para-ui.para-ui .para-att-title-row {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-att-icon {
+	display: inline-flex;
+	align-items: center;
+	color: var(--para-muted);
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-att-icon svg {
+	width: 15px;
+	height: 15px;
+}
+
+.para-ui.para-ui.para-ui .para-att-ext {
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	padding: 2px 7px;
+}

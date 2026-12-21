@@ -1,5 +1,7 @@
 import { App, Notice, setIcon, TFile } from 'obsidian';
+import { joinPath, rootFolderFor } from '../../data/paths';
 import {
+	attachmentsInPara,
 	inboxNotes,
 	unassignedTasks,
 	type ParaSnapshot,
@@ -11,6 +13,7 @@ import { ProjectPickerModal } from '../../ui/ProjectPickerModal';
 import { todayISO, toISODate } from '../../utils/dates';
 import { extractExcerpt } from '../../utils/excerpt';
 import { bindOpenFileHandlers } from '../../utils/openFile';
+import { renderAttachmentRow } from './attachmentRow';
 import { renderCaptureBar } from './captureBar';
 import { renderEmptyState, renderHero } from './hero';
 
@@ -28,7 +31,8 @@ export function renderInboxView(
 ): void {
 	const notes = inboxNotes(snap);
 	const looseTasks = unassignedTasks(snap);
-	const total = notes.length + looseTasks.length;
+	const inboxFiles = attachmentsInPara(snap, 'inbox');
+	const total = notes.length + looseTasks.length + inboxFiles.length;
 	const clamped = total > 0 ? Math.max(0, Math.min(total - 1, selectedIndex)) : -1;
 
 	renderHero(parent, {
@@ -36,7 +40,7 @@ export function renderInboxView(
 		subtitle:
 			total === 0
 				? 'Karar bekleyen kayıt yok · Masa temiz'
-				: `${notes.length} not · ${looseTasks.length} projesiz görev · Toplam ${total} karar`,
+				: `${notes.length} not · ${looseTasks.length} projesiz görev${inboxFiles.length > 0 ? ` · ${inboxFiles.length} dosya` : ''} · Toplam ${total} karar`,
 	});
 
 	renderCaptureBar(parent, plugin, {
@@ -82,6 +86,100 @@ export function renderInboxView(
 				() => onSelect?.(globalIdx),
 			);
 		});
+	}
+
+	if (inboxFiles.length > 0) {
+		const group = parent.createDiv({ cls: 'para-group' });
+		const head = group.createDiv({ cls: 'para-group-head' });
+		head.createSpan({ cls: 'para-label', text: 'Gelen dosyalar (PDF, görsel, belge)' });
+		head.createSpan({ cls: 'para-badge', text: String(inboxFiles.length) });
+
+		const list = group.createDiv({ cls: 'para-inbox-list' });
+		for (const att of inboxFiles) {
+			renderAttachmentRow(list, plugin, att, {
+				metaParts: [att.subpath],
+				showSplitButton: false,
+				showMenuButton: false,
+				renderExtraActions: (actions) => {
+					const projBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm',
+						text: 'Projeye taşı',
+						attr: { type: 'button' },
+					});
+					projBtn.addEventListener('click', () => {
+						const f = getFile(plugin.app, att.path);
+						if (!f) return;
+						new ProjectPickerModal(plugin.app, plugin, (proj) => {
+							if (!proj) return;
+							const pf = plugin.app.vault.getAbstractFileByPath(proj.path);
+							if (!(pf instanceof TFile) || !pf.parent) return;
+							void plugin.actions
+								.moveAttachmentToFolder(f, pf.parent.path, `Projeye taşındı: ${att.name}`)
+								.then(() => new Notice(`Projeye taşındı: ${proj.basename}`));
+						}).open();
+					});
+
+					const resBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm para-btn-ghost',
+						text: 'Kaynak yap',
+						attr: { type: 'button' },
+					});
+					resBtn.addEventListener('click', () => {
+						const f = getFile(plugin.app, att.path);
+						if (!f) return;
+						void plugin.actions
+							.moveAttachmentToFolder(
+								f,
+								rootFolderFor('resource', plugin.settings.folders),
+								`Kaynak yapıldı: ${att.name}`,
+							)
+							.then(() => new Notice(`Resources'a taşındı: ${att.name}`));
+					});
+
+					const areaBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm para-btn-ghost',
+						text: 'Alana taşı',
+						attr: { type: 'button' },
+					});
+					areaBtn.addEventListener('click', () => {
+						const f = getFile(plugin.app, att.path);
+						if (!f) return;
+						new AreaPickerModal(
+							plugin.app,
+							plugin,
+							(areaName) => {
+								if (!areaName) return;
+								void plugin.actions
+									.moveAttachmentToFolder(
+										f,
+										joinPath(plugin.settings.folders.areas, areaName),
+										`Alana taşındı: ${att.name}`,
+									)
+									.then(() => new Notice(`Alana taşındı: ${areaName}`));
+							},
+							false,
+						).open();
+					});
+
+					const archBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm para-btn-ghost para-btn-danger-ghost',
+						text: 'Arşivle',
+						attr: { type: 'button' },
+					});
+					archBtn.addEventListener('click', () => {
+						const f = getFile(plugin.app, att.path);
+						if (!f) return;
+						void plugin.actions
+							.moveAttachmentToFolder(
+								f,
+								rootFolderFor('archive', plugin.settings.folders),
+								`Arşivlendi: ${att.name}`,
+							)
+							.then(() => new Notice(`Arşive taşındı: ${att.name}`));
+					});
+				},
+			});
+		}
 	}
 
 	renderShortcutHint(parent);

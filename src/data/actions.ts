@@ -529,7 +529,7 @@ export class ParaActions {
 		const note =
 			this.app.vault.getAbstractFileByPath(entry.notePreviousPath) ??
 			this.app.vault.getAbstractFileByPath(entry.noteCurrentPath);
-		if (note instanceof TFile) {
+		if (note instanceof TFile && note.extension === 'md') {
 			await this.app.fileManager.processFrontMatter(note, (fm: Frontmatter) => {
 				for (const key of Object.keys(fm)) {
 					delete fm[key];
@@ -566,6 +566,32 @@ export class ParaActions {
 		} else if (target instanceof TFile) {
 			await this.moveFile(target, fix.targetPath);
 		}
+	}
+
+	async moveAttachmentToFolder(
+		file: TFile,
+		targetFolder: string,
+		undoLabel?: string,
+	): Promise<string> {
+		const previousPath = file.path;
+		await this.ensureFolder(targetFolder);
+		const targetPath = await this.uniqueAttachmentPath(
+			targetFolder,
+			file.basename,
+			file.extension,
+		);
+		if (targetPath === file.path) return file.path;
+		await this.app.fileManager.renameFile(file, targetPath);
+		this.recordUndo({
+			label: undoLabel ?? `Dosya taşındı: ${file.name}`,
+			previousPath,
+			currentPath: file.path,
+			isFolder: false,
+			notePreviousPath: previousPath,
+			noteCurrentPath: file.path,
+			previousFrontmatter: {},
+		});
+		return file.path;
 	}
 
 	// -----------------------------------------------------------------------
@@ -635,6 +661,18 @@ export class ParaActions {
 		const base = normalizePath(joinPath(folder, name));
 		let candidate = `${base}.md`;
 		for (let i = 2; this.exists(candidate); i++) candidate = `${base} ${i}.md`;
+		return Promise.resolve(candidate);
+	}
+
+	private async uniqueAttachmentPath(
+		folder: string,
+		basename: string,
+		extension: string,
+	): Promise<string> {
+		const ext = extension ? `.${extension}` : '';
+		const base = normalizePath(joinPath(folder, basename));
+		let candidate = `${base}${ext}`;
+		for (let i = 2; this.exists(candidate); i++) candidate = `${base} ${i}${ext}`;
 		return Promise.resolve(candidate);
 	}
 

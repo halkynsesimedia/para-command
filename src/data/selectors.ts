@@ -1,12 +1,14 @@
 import type {
+	AttachmentItem,
 	ContainerItem,
 	FolderSettings,
 	ParaItem,
+	ParaKind,
 	PlacementFix,
 	TaskItem,
 } from '../types';
 import { addDays, DAY_MS, weekDaysOf } from '../utils/dates';
-import { computePlacementFix } from './paths';
+import { computePlacementFix, isUnder } from './paths';
 
 /**
  * Derived views over the index. Pure module: no Obsidian imports.
@@ -18,6 +20,8 @@ export interface ParaSnapshot {
 	tasks: TaskItem[];
 	/** Tasks grouped by resolved project path. */
 	tasksByProject: ReadonlyMap<string, TaskItem[]>;
+	/** Non-Markdown attachments (PDF, images, docs) inside PARA folders. */
+	attachments: AttachmentItem[];
 }
 
 export interface SelectorContext {
@@ -36,11 +40,13 @@ export type LinkResolver = (link: string, sourcePath: string) => string | null;
 export function buildSnapshot(
 	items: Iterable<ParaItem>,
 	resolve: LinkResolver,
+	rawAttachments: Iterable<AttachmentItem> = [],
 ): ParaSnapshot {
 	const byPath = new Map<string, ParaItem>();
 	const containers: ContainerItem[] = [];
 	const tasks: TaskItem[] = [];
 	const tasksByProject = new Map<string, TaskItem[]>();
+	const attachments = [...rawAttachments].sort((a, b) => b.mtime - a.mtime);
 
 	for (const raw of items) {
 		if (raw.kind === 'task') {
@@ -64,7 +70,48 @@ export function buildSnapshot(
 			byPath.set(container.path, container);
 		}
 	}
-	return { byPath, containers, tasks, tasksByProject };
+	return { byPath, containers, tasks, tasksByProject, attachments };
+}
+
+/** Non-Markdown attachments inside a specific folder (or its subfolders). */
+export function attachmentsInFolder(
+	snap: ParaSnapshot,
+	folderPath: string,
+): AttachmentItem[] {
+	if (!folderPath) return [];
+	return snap.attachments.filter((a) => isUnder(a.parent, folderPath));
+}
+
+/** Non-Markdown attachments under a specific PARA bucket. */
+export function attachmentsInPara(
+	snap: ParaSnapshot,
+	para: ParaKind,
+): AttachmentItem[] {
+	return snap.attachments.filter((a) => a.para === para);
+}
+
+/**
+ * Non-Markdown attachments belonging to an Area:
+ * - inside `2 Areas/<AreaName>/...`
+ * - inside `3 Resources/<AreaName>/...`
+ * - inside any linked Project folder of that Area.
+ */
+export function attachmentsInArea(
+	snap: ParaSnapshot,
+	areaName: string,
+	linkedProjectFolders: readonly string[],
+): AttachmentItem[] {
+	const needle = areaName.trim().toLowerCase();
+	return snap.attachments.filter((a) => {
+		if (
+			(a.para === 'area' || a.para === 'resource') &&
+			a.subpath &&
+			a.subpath.split('/')[0]?.toLowerCase() === needle
+		) {
+			return true;
+		}
+		return linkedProjectFolders.some((f) => isUnder(a.parent, f));
+	});
 }
 
 // ---------------------------------------------------------------------------

@@ -57,7 +57,7 @@ export default class ParaCommandPlugin extends Plugin {
 			this.lastReviewDate = savedReview;
 		}
 
-		this.index = new VaultIndex(this);
+		this.index = new VaultIndex(this, () => this.settings.folders);
 		this.actions = new ParaActions(
 			this.app,
 			() => this.settings,

@@ -7,21 +7,23 @@ import {
 import {
 	allAreaNames,
 	areas,
+	attachmentsInPara,
 	projects,
 	type ParaSnapshot,
 } from '../../data/selectors';
 import type ParaCommandPlugin from '../../main';
-import type { ContainerItem, DistillStage } from '../../types';
+import type { AttachmentItem, ContainerItem, DistillStage } from '../../types';
 import { AreaPickerModal } from '../../ui/AreaPickerModal';
 import { NewProjectModal } from '../../ui/NewProjectModal';
 import { extractExcerpt } from '../../utils/excerpt';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
+import { renderAttachmentRow } from './attachmentRow';
 import { renderEmptyState, renderHero } from './hero';
 import { renderSearchBox } from './ParaListView';
 
 export interface ResourcesViewState {
 	query: string;
-	distill: DistillStage | 'all';
+	distill: DistillStage | 'all' | 'files';
 	/** `'all'`, `'none'` (unlinked), or exact area name (case-insensitive match). */
 	area: string;
 	groupByArea: boolean;
@@ -50,6 +52,8 @@ export function renderResourcesView(
 	const all = snap.containers
 		.filter((c) => c.para === 'resource')
 		.sort(compareByDistill);
+	const resourceFiles = attachmentsInPara(snap, 'resource');
+	const totalResources = all.length + resourceFiles.length;
 	const areaNames = allAreaNames(snap);
 	const realAreaByName = new Map(
 		areas(snap).map((a) => [a.basename.toLowerCase(), a.path]),
@@ -63,22 +67,23 @@ export function renderResourcesView(
 
 	renderHero(parent, {
 		heading: 'RESOURCES',
-		subtitle: `${all.length} kaynak · ${coreCount} çekirdek · ${sumCount} özetlendi · ${unlinkedCount} alansız`,
+		subtitle: `${all.length} not${resourceFiles.length > 0 ? ` · ${resourceFiles.length} dosya` : ''} · ${coreCount} çekirdek · ${sumCount} özetlendi · ${unlinkedCount} alansız`,
 	});
 
 	// Smart Quick-Create Bar (title + optional Area + initial Distill stage)
 	renderCreateResourceBar(parent, plugin, areaNames, state);
 
 	// Toolbar: Distill filter pills with live counts + Area dropdown + Group toggle
-	if (all.length > 0 || state.query.trim().length > 0 || state.area !== 'all' || state.distill !== 'all') {
+	if (totalResources > 0 || state.query.trim().length > 0 || state.area !== 'all' || state.distill !== 'all') {
 		const toolbar = parent.createDiv({ cls: 'para-resource-toolbar' });
 
 		const pills = toolbar.createDiv({ cls: 'para-preset-bar' });
-		const filterDefs: Array<{ id: DistillStage | 'all'; label: string; count: number }> = [
-			{ id: 'all', label: 'Tümü', count: all.length },
+		const filterDefs: Array<{ id: DistillStage | 'all' | 'files'; label: string; count: number }> = [
+			{ id: 'all', label: 'Tümü', count: totalResources },
 			{ id: 'evergreen', label: 'Çekirdek', count: coreCount },
 			{ id: 'summary', label: 'Özetlendi', count: sumCount },
 			{ id: 'raw', label: 'Ham', count: rawCount },
+			{ id: 'files', label: 'Dosyalar', count: resourceFiles.length },
 		];
 		for (const def of filterDefs) {
 			const b = pills.createEl('button', {
@@ -145,45 +150,99 @@ export function renderResourcesView(
 	const renderResults = (rawQuery: string): void => {
 		resultsWrap.empty();
 		const q = rawQuery.trim().toLowerCase();
-		const filtered = all.filter((r) => {
-			if (state.distill !== 'all' && (r.distill ?? 'raw') !== state.distill) {
-				return false;
-			}
-			if (state.area === 'none' && r.areaLink?.trim()) {
-				return false;
-			}
-			if (
-				state.area !== 'all' &&
-				state.area !== 'none' &&
-				(r.areaLink ?? '').trim().toLowerCase() !== state.area.toLowerCase()
-			) {
-				return false;
-			}
-			if (!q) return true;
-			return (
-				r.basename.toLowerCase().includes(q) ||
-				(r.areaLink ?? '').toLowerCase().includes(q)
-			);
-		});
+		const filtered =
+			state.distill === 'files'
+				? []
+				: all.filter((r) => {
+						if (state.distill !== 'all' && (r.distill ?? 'raw') !== state.distill) {
+							return false;
+						}
+						if (state.area === 'none' && r.areaLink?.trim()) {
+							return false;
+						}
+						if (
+							state.area !== 'all' &&
+							state.area !== 'none' &&
+							(r.areaLink ?? '').trim().toLowerCase() !== state.area.toLowerCase()
+						) {
+							return false;
+						}
+						if (!q) return true;
+						return (
+							r.basename.toLowerCase().includes(q) ||
+							(r.areaLink ?? '').toLowerCase().includes(q)
+						);
+					});
 
-		if (filtered.length === 0) {
+		const filteredFiles =
+			state.distill === 'all' || state.distill === 'files'
+				? resourceFiles.filter((f) => {
+						const topFolder = f.subpath?.split('/')[0] ?? '';
+						if (state.area === 'none' && topFolder) return false;
+						if (
+							state.area !== 'all' &&
+							state.area !== 'none' &&
+							topFolder.toLowerCase() !== state.area.toLowerCase()
+						) {
+							return false;
+						}
+						if (!q) return true;
+						return (
+							f.name.toLowerCase().includes(q) ||
+							f.extension.toLowerCase().includes(q) ||
+							(f.subpath ?? '').toLowerCase().includes(q)
+						);
+					})
+				: [];
+
+		if (filtered.length === 0 && filteredFiles.length === 0) {
 			renderEmptyState(resultsWrap, {
-				title: all.length === 0 ? 'Henüz kaynak notu yok' : 'Filtreye uyan kaynak yok',
+				title: totalResources === 0 ? 'Henüz kaynak yok' : 'Filtreye uyan kaynak yok',
 				description:
-					all.length === 0
-						? "Gelecekte işine yarayacak makale, rehber ve şablonlar burada birikir. Alan bağlayıp damıtarak projelerde tekrar kullanabilirsin."
+					totalResources === 0
+						? "Gelecekte işine yarayacak notlar, PDF'ler ve görseller burada birikir. Alan bağlayıp projelerde tekrar kullanabilirsin."
 						: 'Arama metnini veya alan/damıtma filtresini temizleyerek tekrar dene.',
 			});
 			return;
 		}
 
+		const renderFileItem = (list: HTMLElement, att: AttachmentItem): void => {
+			renderAttachmentRow(list, plugin, att, {
+				metaParts: [att.subpath],
+				usedInProjects: usageMap.get(att.path) ?? 0,
+				renderExtraActions: (actions) => {
+					const useBtn = actions.createEl('button', {
+						cls: 'para-btn para-btn-sm',
+						text: 'Projede kullan',
+						attr: { type: 'button', title: 'Bu dosyayı referans alan yeni proje başlat' },
+					});
+					useBtn.addEventListener('click', () => {
+						const areaGuess = att.subpath?.split('/')[0];
+						new NewProjectModal(plugin.app, plugin, {
+							initialArea: areaGuess,
+							initialLinks: [{ path: att.path, basename: att.name }],
+						}).open();
+					});
+				},
+			});
+		};
+
 		if (state.groupByArea && state.area === 'all') {
-			const groups = new Map<string, ContainerItem[]>();
+			const groups = new Map<string, { notes: ContainerItem[]; files: AttachmentItem[] }>();
+			const ensureBucket = (key: string) => {
+				let b = groups.get(key);
+				if (!b) {
+					b = { notes: [], files: [] };
+					groups.set(key, b);
+				}
+				return b;
+			};
 			for (const res of filtered) {
-				const key = res.areaLink?.trim() || '__none__';
-				const bucket = groups.get(key) ?? [];
-				bucket.push(res);
-				groups.set(key, bucket);
+				ensureBucket(res.areaLink?.trim() || '__none__').notes.push(res);
+			}
+			for (const f of filteredFiles) {
+				const topFolder = f.subpath?.split('/')[0]?.trim() || '__none__';
+				ensureBucket(topFolder).files.push(f);
 			}
 			const orderedKeys = [...groups.keys()].sort((a, b) => {
 				if (a === '__none__') return 1;
@@ -192,7 +251,8 @@ export function renderResourcesView(
 			});
 
 			for (const key of orderedKeys) {
-				const items = groups.get(key) ?? [];
+				const bucket = groups.get(key)!;
+				const count = bucket.notes.length + bucket.files.length;
 				const section = resultsWrap.createDiv({ cls: 'para-group' });
 				const head = section.createDiv({ cls: 'para-group-head para-group-head-split' });
 				const left = head.createDiv({ cls: 'para-group-head-left' });
@@ -209,11 +269,14 @@ export function renderResourcesView(
 						plugin.openAreaDetail(path ?? `implicit:${key}`);
 					});
 				}
-				left.createSpan({ cls: 'para-badge', text: String(items.length) });
+				left.createSpan({ cls: 'para-badge', text: String(count) });
 
 				const list = section.createDiv({ cls: 'para-agenda-list' });
-				for (const res of items) {
+				for (const res of bucket.notes) {
 					renderResourceRow(list, plugin, res, usageMap.get(res.path) ?? 0);
+				}
+				for (const f of bucket.files) {
+					renderFileItem(list, f);
 				}
 			}
 			return;
@@ -223,12 +286,15 @@ export function renderResourcesView(
 		for (const res of filtered) {
 			renderResourceRow(list, plugin, res, usageMap.get(res.path) ?? 0);
 		}
+		for (const f of filteredFiles) {
+			renderFileItem(list, f);
+		}
 	};
 
-	if (all.length > 0 || state.query.trim().length > 0) {
+	if (totalResources > 0 || state.query.trim().length > 0) {
 		renderSearchBox(parent, {
 			value: state.query,
-			placeholder: 'Kaynak veya alan ara…',
+			placeholder: 'Kaynak notu, PDF, görsel veya alan ara…',
 			ariaLabel: 'Kaynak ara',
 			onInput: (next) => {
 				onQueryOnly(next);

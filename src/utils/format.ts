@@ -23,3 +23,29 @@ export function formatMinutes(minutes: number): string {
 	const m = total % 60;
 	return m === 0 ? `${h} sa` : `${h} sa ${m} dk`;
 }
+
+/** Formats byte counts into compact human-readable file sizes. */
+export function formatFileSize(bytes: number): string {
+	if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
+	const kb = bytes / 1024;
+	if (kb < 1024) return `${Math.round(kb)} KB`;
+	const mb = kb / 1024;
+	return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'avif']);
+const TABLE_EXTS = new Set(['xls', 'xlsx', 'csv', 'ods']);
+const VIDEO_EXTS = new Set(['mp4', 'mov', 'webm', 'mkv', 'avi']);
+const AUDIO_EXTS = new Set(['mp3', 'wav', 'm4a', 'ogg', 'flac', 'aac']);
+const DOC_EXTS = new Set(['pdf', 'doc', 'docx', 'odt', 'rtf', 'txt', 'ppt', 'pptx', 'odp']);
+
+/** Maps a file extension to an Obsidian Lucide icon name. */
+export function iconForExtension(extension: string): string {
+	const ext = extension.toLowerCase();
+	if (IMAGE_EXTS.has(ext)) return 'image';
+	if (TABLE_EXTS.has(ext)) return 'table';
+	if (VIDEO_EXTS.has(ext)) return 'film';
+	if (AUDIO_EXTS.has(ext)) return 'music';
+	if (DOC_EXTS.has(ext)) return 'file-text';
+	return 'paperclip';
+}
