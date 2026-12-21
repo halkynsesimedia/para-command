@@ -322,26 +322,20 @@ export function renderResourcesView(
 			return;
 		}
 
-		// Hybrid renderer: Media/Documents ALWAYS render as visual Cards;
-		// Markdown Notes ALWAYS render as clean List rows.
+		// `Tümü` and `Notlar` render in unified List view;
+		// Media/Document format tabs (`doc`, `image`, `data`) render in Card view.
+		const isMediaCardTab =
+			state.format === 'doc' ||
+			state.format === 'image' ||
+			state.format === 'data';
+
 		const renderBucketItems = (
 			host: HTMLElement,
 			notes: readonly ContainerItem[],
 			files: readonly AttachmentItem[],
-			showSubHeaders: boolean,
 		): void => {
-			const bothPresent = notes.length > 0 && files.length > 0;
-
-			if (files.length > 0) {
-				const mediaWrap = bothPresent || showSubHeaders
-					? host.createDiv({ cls: 'para-res-subsection' })
-					: host;
-				if (bothPresent) {
-					const mHead = mediaWrap.createDiv({ cls: 'para-group-head' });
-					mHead.createSpan({ cls: 'para-label', text: 'Medya ve belgeler' });
-					mHead.createSpan({ cls: 'para-badge', text: String(files.length) });
-				}
-				const grid = mediaWrap.createDiv({ cls: 'para-res-card-grid' });
+			if (isMediaCardTab) {
+				const grid = host.createDiv({ cls: 'para-res-card-grid' });
 				for (const f of files) {
 					renderResourceFileCard(
 						grid,
@@ -351,21 +345,21 @@ export function renderResourcesView(
 						companionMap.get(f.path),
 					);
 				}
+				return;
 			}
 
-			if (notes.length > 0) {
-				const notesWrap = bothPresent || showSubHeaders
-					? host.createDiv({ cls: 'para-res-subsection' })
-					: host;
-				if (bothPresent) {
-					const nHead = notesWrap.createDiv({ cls: 'para-group-head' });
-					nHead.createSpan({ cls: 'para-label', text: 'Kaynak notları' });
-					nHead.createSpan({ cls: 'para-badge', text: String(notes.length) });
-				}
-				const list = notesWrap.createDiv({ cls: 'para-agenda-list' });
-				for (const res of notes) {
-					renderResourceNoteRow(list, plugin, res, usageMap.get(res.path) ?? 0);
-				}
+			const list = host.createDiv({ cls: 'para-agenda-list' });
+			for (const res of notes) {
+				renderResourceNoteRow(list, plugin, res, usageMap.get(res.path) ?? 0);
+			}
+			for (const f of files) {
+				renderResourceFileRow(
+					list,
+					plugin,
+					f,
+					usageMap.get(f.path) ?? 0,
+					companionMap.get(f.path),
+				);
 			}
 		};
 
@@ -417,12 +411,12 @@ export function renderResourcesView(
 					});
 				}
 				left.createSpan({ cls: 'para-badge', text: String(count) });
-				renderBucketItems(section, bucket.notes, bucket.files, false);
+				renderBucketItems(section, bucket.notes, bucket.files);
 			}
 			return;
 		}
 
-		renderBucketItems(resultsWrap, filteredNotes, filteredFiles, true);
+		renderBucketItems(resultsWrap, filteredNotes, filteredFiles);
 	};
 
 	if (totalResources > 0 || state.query.trim().length > 0) {
@@ -693,6 +687,105 @@ function renderResourceNoteRow(
 	setIcon(moreBtn, 'more-horizontal');
 	moreBtn.addEventListener('click', (evt) => {
 		showResourceNoteMenu(evt, plugin, res);
+	});
+}
+
+function renderResourceFileRow(
+	parent: HTMLElement,
+	plugin: ParaCommandPlugin,
+	att: AttachmentItem,
+	usedInProjects: number,
+	companionPath?: string,
+): void {
+	const row = parent.createDiv({ cls: 'para-para-row para-att-row para-res-file-row' });
+	row.addEventListener('contextmenu', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
+	});
+
+	const tfile = plugin.app.vault.getAbstractFileByPath(att.path);
+	if (tfile instanceof TFile && isImageExtension(att.extension)) {
+		const thumbWrap = row.createEl('button', {
+			cls: 'para-res-thumb-mini',
+			attr: { type: 'button', title: `${att.name} önizlemesini aç` },
+		});
+		thumbWrap.createEl('img', {
+			cls: 'para-res-thumb-img',
+			attr: {
+				src: plugin.app.vault.getResourcePath(tfile),
+				alt: att.basename,
+				loading: 'lazy',
+			},
+		});
+		bindOpenFileHandlers(thumbWrap, plugin.app, att.path);
+	}
+
+	const main = row.createDiv({ cls: 'para-para-main' });
+	const titleRow = main.createDiv({ cls: 'para-att-title-row' });
+
+	if (!isImageExtension(att.extension)) {
+		const extIcon = titleRow.createSpan({
+			cls: 'para-att-icon',
+			attr: { 'aria-hidden': 'true' },
+		});
+		setIcon(extIcon, iconForExtension(att.extension));
+	}
+
+	const titleBtn = titleRow.createEl('button', {
+		cls: 'para-agenda-title',
+		text: att.name,
+		attr: { type: 'button', title: `${att.path} (Ctrl+Alt+Tık: yan bölme)` },
+	});
+	bindOpenFileHandlers(titleBtn, plugin.app, att.path);
+
+	if (att.extension) {
+		titleRow.createSpan({
+			cls: `para-chip para-att-ext para-att-ext-${classifyAttachmentFormat(att.extension)}`,
+			text: att.extension.toUpperCase(),
+		});
+	}
+
+	renderFileAreaChip(titleRow, plugin, att);
+
+	if (usedInProjects > 0) {
+		titleRow.createSpan({
+			cls: 'para-chip para-chip-ok',
+			text: `${usedInProjects} projede`,
+		});
+	}
+
+	const subMeta = [
+		formatFileSize(att.size),
+		att.subpath && att.subpath.includes('/') ? att.subpath : undefined,
+		companionPath ? 'Özet notu bağlı' : undefined,
+	]
+		.filter(Boolean)
+		.join(' · ');
+	main.createDiv({ cls: 'para-agenda-sub', text: subMeta });
+
+	const actions = row.createDiv({ cls: 'para-inbox-actions' });
+	renderCompanionNoteButton(actions, plugin, att, companionPath);
+
+	const useBtn = actions.createEl('button', {
+		cls: 'para-btn para-btn-sm',
+		text: 'Projede kullan',
+		attr: { type: 'button', title: 'Bu dosyayı referans alan yeni proje başlat' },
+	});
+	useBtn.addEventListener('click', () => {
+		const areaGuess = att.subpath?.split('/')[0];
+		new NewProjectModal(plugin.app, plugin, {
+			initialArea: areaGuess,
+			initialLinks: [{ path: att.path, basename: att.name }],
+			onCreated: (file) => plugin.openProjectDetail(file.path),
+		}).open();
+	});
+
+	const moreBtn = actions.createEl('button', {
+		cls: 'para-agenda-play para-row-more',
+		attr: { type: 'button', 'aria-label': 'Dosya işlemleri', title: 'Daha fazla işlem' },
+	});
+	setIcon(moreBtn, 'more-horizontal');
+	moreBtn.addEventListener('click', (evt) => {
+		showResourceFileMenu(evt, plugin, att, companionPath);
 	});
 }
 
