@@ -104,6 +104,8 @@ html body .para-ui.para-ui.para-ui button {
 	cursor: pointer;
 	user-select: none;
 	vertical-align: middle;
+	white-space: normal;
+	max-width: 100%;
 }
 
 html body .para-ui.para-ui.para-ui button:disabled {
@@ -4802,6 +4804,8 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+	min-width: 0;
+	overflow: hidden;
 	padding: 16px;
 	background-color: #111113;
 	border: 1px solid rgba(255, 255, 255, 0.075);
@@ -4878,15 +4882,42 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	gap: 8px;
 }
 
+.para-ui.para-ui.para-ui .para-res-card-title,
+.para-ui.para-ui.para-ui .para-inbox-title,
+.para-ui.para-ui.para-ui .para-project-card-title,
+.para-ui.para-ui.para-ui .para-score-title,
+.para-ui.para-ui.para-ui .para-inspector-title-btn {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	white-space: normal;
+	text-align: left;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
 .para-ui.para-ui.para-ui .para-res-card-title {
 	color: var(--para-text);
 	font-size: 14.5px;
 	font-weight: 680;
-	text-align: left;
-	line-height: 1.35;
-	overflow-wrap: anywhere;
-	word-break: break-word;
+	line-height: 1.38;
 	transition: color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui button.para-agenda-title,
+.para-ui.para-ui.para-ui button.para-task-title,
+.para-ui.para-ui.para-ui button.para-project-next-title {
+	display: block;
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: left;
 }
 
 .para-ui.para-ui.para-ui .para-res-card-title:hover {
