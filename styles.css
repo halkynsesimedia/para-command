@@ -974,15 +974,17 @@ body.mod-macos.is-hidden-frameless.para-dock-seamless .para-ui.para-ui.para-ui .
 	position: relative;
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 7px;
 	min-height: 38px;
-	padding: 8px 12px 10px;
+	padding: 9px 12px;
 	margin-bottom: -1px;
 	border-bottom: 2px solid transparent;
 	border-radius: 6px 6px 0 0;
 	color: var(--para-muted);
 	font-size: 13px;
 	font-weight: 600;
+	line-height: 1;
 	transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -4208,15 +4210,22 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 }
 
 .para-ui.para-ui.para-ui .para-rail-count {
+	box-sizing: border-box;
+	display: inline-grid;
+	place-items: center;
 	min-width: 22px;
-	height: 21px;
-	padding: 0 7px;
+	height: 22px;
+	padding: 0 6px;
 	border-radius: 999px;
 	border: 1px solid rgba(255, 255, 255, 0.12);
 	background-color: transparent;
 	color: #b8b8c2;
 	font-size: 11px;
 	font-weight: 600;
+	line-height: 1;
+	font-variant-numeric: normal;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
 }
 
 .para-ui.para-ui.para-ui .para-rail-count.para-rail-count-accent {
@@ -4333,21 +4342,26 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
  * Outer containers -> calm soft rounded rectangles matching Dot Widgets.
  * ------------------------------------------------------------------------ */
 
-/* Buttons -> balanced capsules with true flex centering */
+/* Buttons -> balanced capsules with true optical centering */
 .para-ui.para-ui.para-ui .para-btn {
+	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	text-align: center;
 	line-height: 1;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
 	border-radius: 999px;
 	padding: 8px 18px;
 }
 
-.para-ui.para-ui.para-ui .para-btn > span {
+.para-ui.para-ui.para-ui .para-btn > span:not(.para-btn-icon) {
 	display: inline-flex;
 	align-items: center;
 	line-height: 1;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-sm {
@@ -4366,11 +4380,54 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 .para-ui.para-ui.para-ui .para-week-today-btn,
 .para-ui.para-ui.para-ui .para-capture-mode,
 .para-ui.para-ui.para-ui .para-capture-proj-btn {
+	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	text-align: center;
 	line-height: 1;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
+}
+
+/* Badges, count circles & chips -> true circle for 1-digit, optical cap-height centering */
+.para-ui.para-ui.para-ui .para-subtab-count,
+.para-ui.para-ui.para-ui .para-badge {
+	box-sizing: border-box;
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 999px;
+	line-height: 1;
+	font-variant-numeric: normal;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-day-v-status {
+	box-sizing: border-box;
+	display: inline-grid;
+	place-items: center;
+	line-height: 1;
+	font-variant-numeric: normal;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
+}
+
+.para-ui.para-ui.para-ui .para-chip,
+.para-ui.para-ui.para-ui .para-prio-chip,
+.para-search-tag {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	line-height: 1;
+	text-box-trim: trim-both;
+	text-box-edge: cap alphabetic;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-primary,
