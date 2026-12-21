@@ -103,6 +103,7 @@ html body .para-ui.para-ui.para-ui :is(button, input, select, textarea) {
 html body .para-ui.para-ui.para-ui button {
 	cursor: pointer;
 	user-select: none;
+	vertical-align: middle;
 }
 
 html body .para-ui.para-ui.para-ui button:disabled {
@@ -4320,20 +4321,44 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
  * Outer containers -> calm soft rounded rectangles matching Dot Widgets.
  * ------------------------------------------------------------------------ */
 
-/* Buttons -> balanced capsules with comfortable horizontal padding */
+/* Buttons -> balanced capsules with true flex centering */
 .para-ui.para-ui.para-ui .para-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	line-height: 1;
 	border-radius: 999px;
 	padding: 8px 18px;
 }
 
+.para-ui.para-ui.para-ui .para-btn > span {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+}
+
 .para-ui.para-ui.para-ui .para-btn.para-btn-sm {
 	border-radius: 999px;
-	padding: 5px 13px;
+	padding: 6px 13px;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-lg {
 	border-radius: 999px;
 	padding: 11px 26px;
+}
+
+.para-ui.para-ui.para-ui .para-preset-pill,
+.para-ui.para-ui.para-ui .para-chip.para-chip-btn,
+.para-ui.para-ui.para-ui .para-subtab,
+.para-ui.para-ui.para-ui .para-week-today-btn,
+.para-ui.para-ui.para-ui .para-capture-mode,
+.para-ui.para-ui.para-ui .para-capture-proj-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	line-height: 1;
 }
 
 .para-ui.para-ui.para-ui .para-btn.para-btn-primary,
@@ -4355,12 +4380,37 @@ body.para-dock-seamless .mod-sidedock.mod-left-split .workspace-sidedock-vault-p
 
 /* Circular icon-only micro buttons */
 .para-ui.para-ui.para-ui .para-agenda-play,
+.para-ui.para-ui.para-ui .para-agenda-more,
+.para-ui.para-ui.para-ui .para-icon-btn,
 .para-ui.para-ui.para-ui .para-week-arrow,
 .para-ui.para-ui.para-ui .para-rail-collapse,
 .para-ui.para-ui.para-ui .para-rail-plus,
 .para-ui.para-ui.para-ui .para-rail-timer-stop,
-.para-ui.para-ui.para-ui .para-search-box-clear {
+.para-ui.para-ui.para-ui .para-search-box-clear,
+.para-ui.para-ui.para-ui .para-rail-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	line-height: 1;
 	border-radius: 50%;
+}
+
+.para-ui.para-ui.para-ui .para-icon-btn {
+	width: 28px;
+	height: 28px;
+	color: var(--para-muted);
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-icon-btn:hover {
+	background-color: var(--para-elevated);
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-icon-btn svg {
+	width: 15px;
+	height: 15px;
 }
 
 /* Capsule capture bar, search boxes, mini selects & single-line inputs */
