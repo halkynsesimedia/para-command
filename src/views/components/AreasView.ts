@@ -305,7 +305,7 @@ function renderCreateAreaBar(
 		cls: 'para-capture-input para-area-create-name',
 		attr: {
 			type: 'text',
-			placeholder: 'Yeni sorumluluk alanı ekle (ör. sağlık, finans, ürün)…',
+			placeholder: 'Yeni sorumluluk alanı ekle (örneğin sağlık, finans, ürün)…',
 			'aria-label': 'Yeni alan adı',
 		},
 	});
@@ -314,7 +314,7 @@ function renderCreateAreaBar(
 		cls: 'para-capture-input para-area-create-std',
 		attr: {
 			type: 'text',
-			placeholder: 'Korunacak standart (isteğe bağlı, ör. haftada 3 antrenman)…',
+			placeholder: 'Korunacak standart (isteğe bağlı, örneğin haftada 3 antrenman)…',
 			'aria-label': 'Korunacak standart',
 		},
 	});
