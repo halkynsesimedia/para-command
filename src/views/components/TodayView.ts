@@ -25,7 +25,8 @@ import {
 import { formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers } from '../../utils/openFile';
 import { renderCaptureBar } from './captureBar';
-import { renderDotWidgetStrip, renderHeroDotMatrix } from './dotWidgets';
+import { renderHeroClockWidget } from './clockWidget';
+import { renderDotWidgetStrip } from './dotWidgets';
 import { renderHero } from './hero';
 import { renderVerticalWeekStrip } from './weekStrip';
 
@@ -55,10 +56,12 @@ export function renderTodayView(
 
 	const attentionCount = getAttentionPills(plugin, snap, today).length;
 
-	const spentMinutes = [...dayTasks, ...doneTasks].reduce(
-		(sum, t) => sum + t.spent,
-		0,
-	);
+	const plannedHours: number[] = [];
+	for (const t of [...dayTasks, ...doneTasks]) {
+		if (!t.time) continue;
+		const m = /^(\d{1,2}):\d{2}$/.exec(t.time.trim());
+		if (m) plannedHours.push(Number(m[1]));
+	}
 
 	renderHero(parent, {
 		heading: dayHeadingLabel(selectedDay, today),
@@ -70,12 +73,9 @@ export function renderTodayView(
 			.filter(Boolean)
 			.join(' · '),
 		rightSlot: (side) => {
-			renderHeroDotMatrix(side, {
-				dayKey: selectedDay,
-				openCount: dayTasks.length,
-				doneCount: doneTasks.length,
-				overdueCount: overdue.length,
-				spentMinutes,
+			renderHeroClockWidget(side, {
+				plannedHours,
+				onClick: () => plugin.setActiveTab('timer'),
 			});
 		},
 	});

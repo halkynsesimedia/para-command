@@ -5385,3 +5385,53 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	border-color: var(--para-accent);
 	color: #ffffff;
 }
+
+/* --------------------------------------------------------------------------
+ * Nothing OS / Braun Hybrid Dot-Matrix Clock Widget (`BUGÜN.` Hero)
+ * ------------------------------------------------------------------------ */
+
+.para-ui.para-ui.para-ui .para-hero-clock {
+	position: relative;
+	width: 318px;
+	max-width: 100%;
+	aspect-ratio: 318 / 88;
+	border-radius: 22px;
+	background-color: #1f1f23;
+	border: 1px solid rgba(255, 255, 255, 0.075);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+	overflow: hidden;
+	cursor: pointer;
+	user-select: none;
+	flex-shrink: 0;
+	transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-hero-clock:hover {
+	transform: translateY(-1px);
+	border-color: rgba(255, 90, 31, 0.45);
+	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+
+.para-ui.para-ui.para-ui .para-hero-clock:focus-visible {
+	outline: 2px solid var(--para-accent);
+	outline-offset: 2px;
+}
+
+.para-ui.para-ui.para-ui .para-hero-clock-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-hero-clock {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.09);
+	box-shadow: 0 2px 12px rgba(22, 22, 24, 0.06);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-hero-clock:hover {
+	border-color: rgba(255, 90, 31, 0.48);
+	box-shadow: 0 10px 24px rgba(22, 22, 24, 0.1);
+}
