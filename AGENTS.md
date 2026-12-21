@@ -1,4 +1,23 @@
-# Obsidian community plugin
+# Obsidian community plugin — PARA Command Center (`para-command`)
+
+## Repository architecture (`para-command` MVP)
+
+- **Plugin ID & Author**: `para-command` — **PARA Command Center** by **Babamurat Usmanov**.
+- **Source map (`src/`)**:
+  - `src/main.ts` — Plugin lifecycle, commands, ribbon/sidebar registration, `UndoStack`, `FocusTimer`.
+  - `src/types.ts` — Core PARA types (`ProjectItem`, `AreaItem`, `ResourceItem`, `TaskItem`, `InboxItem`, settings, view states).
+  - `src/data/` — Frontmatter schema (`schema.ts`), debounced vault index (`vaultIndex.ts`), folder placement rules (`paths.ts`), pure selectors (`selectors.ts`), focus analytics (`focusMap.ts`), resurfacing/distill helpers (`resurface.ts`), file/YAML mutations (`actions.ts`), 10-step undo (`undo.ts`).
+  - `src/focus/` — LocalStorage-backed Pomodoro state machine (`timer.ts`) and controller (`TimerController.ts`) crediting completed minutes to task `spent`.
+  - `src/views/` — `ParaDashboardView.ts`, `ParaSidebarView.ts`, `navigation.ts`, keyboard handler (`keyboard.ts`), and modular UI views/widgets in `src/views/components/` (including shared Canvas 2D dot-matrix engine `dotCanvas.ts`, `dotWidgets.ts`, `projectWidgets.ts`, `weekStrip.ts`).
+  - `src/ui/` — Modals and native menus (`NewProjectModal`, `CloseProjectModal`, `ProjectPickerModal`, `AreaPickerModal`, `ParaSearchModal`, `QuickCaptureModal`, `TaskQuickEditModal`, `taskMenu`).
+  - `src/utils/` — Pure helpers (`dates.ts`, `excerpt.ts`, `format.ts`, `quickParse.ts`, `plannerBuckets.ts`, `openFile.ts`).
+- **Vault AI agent template**: `doc/vault-agents-template.md` (copied to user vaults as `<Vault>/AGENTS.md` so vault agents follow the exact YAML/folder schema).
+- **CSS scoping rule (`styles.css`)**: All dashboard, sidebar, and modal roots carry `.para-ui`. Component selectors use `html body .para-ui.para-ui.para-ui ...` (`(0, 4, 0)+` specificity) so Obsidian core and community themes never override capsule buttons, inputs, or cards.
+- **Verification & install commands**:
+  - `npm test` — Bundles and runs all unit tests (`tests/data.test.ts`, `tests/ux_roadmap.test.ts`).
+  - `npm run lint` — Runs ESLint with `eslint-plugin-obsidianmd` (must stay 0 errors, 0 warnings).
+  - `npm run build` — Runs `tsc -noEmit -skipLibCheck` and production `esbuild` (`main.js`).
+  - `npm run install:vault -- /path/to/Vault` — Copies `main.js`, `manifest.json`, `styles.css`, and `AGENTS.md` into a target vault.
 
 ## Project overview
 

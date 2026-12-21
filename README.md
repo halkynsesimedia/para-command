@@ -1,118 +1,110 @@
-# Obsidian Sample Plugin
+# PARA Command Center (`para-command`) — MVP
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+**Yazar:** Babamurat Usmanov  
+**Sürüm:** `0.1.0` (MVP) · **Minimum Obsidian:** `1.8.7` · **Masaüstü & Mobil uyumlu**
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+Obsidian'ı pasif bir klasör ağacından çıkarıp **Tiago Forte PARA metodolojisini uçtan uca uygulayan, proaktif, aksiyon ve odak odaklı bir komuta merkezine** dönüştüren yerel-öncelikli eklenti.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+---
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+## Hızlı Kurulum (Takım Arkadaşları İçin — Kod Derlemeden)
 
-## First time developing plugins?
+Hazır kurulum paketinden (`para-command-vault-kurulum.zip` veya `release/` klasöründen):
 
-Quick starting guide for new plugin devs:
+1. `para-command` klasörünü (`main.js`, `manifest.json`, `styles.css`) vault'unuzun eklenti dizinine kopyalayın:
+   ```text
+   <Vault>/.obsidian/plugins/para-command/
+   ├── main.js
+   ├── manifest.json
+   └── styles.css
+   ```
+2. *(Önerilen — AI Ajan Desteği)* Paketteki `AGENTS.md` dosyasını vault'unuzun **ana kök dizinine** (`<Vault>/AGENTS.md`) kopyalayın. Böylece Claude Code, Cursor, Antigravity veya Codex vault içinde not/proje/görev oluştururken eklentinin YAML ve klasör şemasına %100 uyar.
+3. Obsidian'ı yeniden yükleyin (`Ctrl/Cmd + R`) ve **Settings → Community plugins** altından **PARA Command Center** eklentisini etkinleştirin.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+---
 
-## Releasing new releases
+## Geliştirici & AI Ajan Kurulumu (Kaynak Koddan)
 
-This template includes a GitHub Actions workflow, [`.github/workflows/release.yml`](.github/workflows/release.yml), that builds your plugin and drafts a release whenever you push a tag.
+Gereksinim: **Node.js 18+** ve **npm**.
 
-- If your new release needs a newer version of Obsidian, update `minAppVersion` in `manifest.json` first.
-- Run `npm version patch`, `npm version minor` or `npm version major`. This bumps the version in `package.json` and `manifest.json`, and adds the new version to `versions.json` so older versions of Obsidian can download a compatible older version of your plugin.
-- `npm version` also commits these changes and tags the commit with the new version, such as `1.0.1`, so you don't need to create the tag yourself. The tag has no `v` prefix, because `.npmrc` sets `tag-version-prefix=""`.
-- Push the commit and the tag, for example `git push` and then `git push origin 1.0.1`.
-- The workflow then builds `main.js`, creates a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) for `main.js` and `styles.css` (if present), and creates a draft GitHub release with `manifest.json`, `main.js` and `styles.css` attached.
-- Open the draft on your repo's Releases page, add release notes, and publish it.
-
-Users can check that a release file was built by your workflow from your repository with `gh attestation verify main.js --repo <owner>/<repo>`. Artifact attestations are available for public repositories.
-
-If you do not use GitHub Actions, you can release by hand instead:
-
-- Update the version in `manifest.json` and add it to `versions.json` (or run `npm version` as above).
-- Run `npm run build`.
-- Create a new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
-
-## Adding your plugin to the community plugin list
-
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
-
-## How to use
-
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```bash
+npm install
+npm test                                      # 31 birim testi çalıştırır
+npm run lint                                  # eslint-plugin-obsidianmd kontrolü
+npm run build                                 # tsc + production main.js üretimi
+npm run install:vault -- /yol/VaultKlasoru    # Eklentiyi ve AGENTS.md'yi vault'a kurar
 ```
 
-If you have multiple URLs, you can also do:
+Canlı geliştirme (watch) modu için:
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+```bash
+npm run dev
 ```
 
-## API Documentation
+---
 
-See https://docs.obsidian.md
+## Öne Çıkan MVP Özellikleri
 
-## Contributing to this sample plugin
+### 1. Altı Birincil PARA Modülü (`1` – `6`)
+- **BUGÜN. (`1`)** — Görev yoğunluğu ve odak süresine göre renk değiştiren **Hero Dot-Matrix durum alanı**, 4 canlı **Canvas 2D Dot-Matrix widget** (*İlerleme*, canlı *Odak*, *Seri*, *PARA dağılımı*), dikey kapsül hafta şeridi, gecikenler için tek tıkla triyaj, *Ajanda / Tamamlanan / Dikkat* sekmeleri ve çift modlu (*Not / Görev*) akıllı yakalama çubuğu.
+- **INBOX. (`2`)** — Gelen `para: inbox` notları ve projesiz görevler için tek tıkla veya klavyeyle triyaj: *Göreve çevir (`t`)*, *Proje yap (`p`)*, *Alana bağla (`l`)*, *Kaynak yap (`r`)*, sağa hizalı güvenli *Arşivle (`a`) / Bırak*.
+- **PROJECTS. (`3`)** — 4 canlı **Canvas 2D Dot-Matrix proje widget'ı** (*Kapasite*, *İlerleme*, *Nabız*, *Teslim*), görev tamamlama oranını 60 noktalı matrisle gösteren **Split Dot-Matrix Proje Skor Kartları**, WIP sınırı (`7`), Kickoff sırasında ilgili kaynakları yüzeye çıkaran yeni proje sihirbazı, **Proje Detay** ekranı (düzenlenebilir durum/alan/bitiş çipleri, yan bölmede not açma, ilgili kaynaklar rafı) ve bilgi kurtarma adımlı **Projeyi kapat** akışı.
+- **AREAS. (`4`)** — `para: area` sorumluluk alanları, örtük alan algılama (tek tıkla resmileştirme) ve tam kapsamlı **Alan Komuta Ekranı** (*Sürdürülecek standart*, bağlı aktif projeler, olgunluk rozetli bağlı kaynaklar, alan geçmişi).
+- **RESOURCES. (`5`)** — Bilgi kütüphanesi yönetimi: olgunluk aşamaları (**Ham → Özet → Çekirdek** / Progressive Summarization), alan filtreleme, *Liste / Alana göre* gruplama, `X projede` aktif kullanım rozeti ve kaynağı yerinden taşımadan projeye bağlayan **Projede kullan** aksiyonu.
+- **ARCHIVE. (`6`)** — Canlı arama, tür filtresi (*Tümü / Proje / Görev / Kaynak / Alan*) ve tek tıkla ilgili PARA klasörüne **Geri yükle**.
 
-Only collaborators can open pull requests in this repository. To propose a change:
+### 2. Araçlar Alt Menüsü (`Araçlar`)
+- **Odak haritası** — Planlanan (`estimate`) ve gerçekleşen (`spent`) süreleri karşılaştıran etkileşimli SVG topografik harita ve sağ denetçi paneli.
+- **Planlayıcı** — Sürükle-bırak destekli 7 günlük dikey kapsül şeridi, 5 zaman dilimi kovası (*Sabah, Öğle, Öğleden sonra, Akşam, Gün içinde*), günlük kapasite aşım uyarısı ve *Tarihi kaldır* bırakma alanı.
+- **Sayaç** — 48 çentikli dairesel Pomodoro halkası (*Klasik 25/5/15*, *Derin 50/10/30*, *Kısa 15/3/10*, *Özel*) ve sol menü altında her ekrandan erişilen canlı mini sayaç kontrolü. Tamamlanan oturum seçili görevin `spent` dakikasına otomatik yazılır.
+- **Haftalık gözden geçirme** — 5 adımlı sihirbaz: *Inbox sıfırla → Takılı projeler → Eski projeler → İhmal edilen alanlar → Gelecek hafta*.
+- **Sistem sağlığı** — Yanlış klasörde kalan notlar için tek tıkla *Düzelt*, şema uyarıları ve tüm görevleri bitmiş projeler için arşivleme önerisi.
 
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
+### 3. Akıllı Etkileşim & Güvenlik Katmanı
+- **Akıllı Yakalama Çubuğu:** `Tab` ile **Not / Görev** modu geçişi; görev modunda `Raporu gönder 45dk 14:30 !1` yazıldığında süre, saat ve öncelik otomatik ayrıştırılır.
+- **Geri Al (Undo) Koruması:** Arşivleme, klasör taşıma, tamamlama ve triyaj işlemlerinden sonra 5,5 saniyelik **Geri al** bildirimi + `Ctrl/Cmd + Z` desteği (10 adımlı yığın).
+- **Sağ Tık Görev Menüsü & Hızlı Düzenle:** Her görev satırında sağ tık veya `⋯` menüsüyle tarih, saat, süre, öncelik ve proje değiştirme.
+- **Yan Bölmede Açma:** Herhangi bir proje, görev veya kaynak satırına `Ctrl/Cmd + Alt + Tık` (veya orta tık) ile notu panelin yanında açma.
 
-If you created your plugin from this template, remove this section from your README.
+---
+
+## Birinci Kademe PARA Klasör Düzeni
+
+```text
+<Vault>/
+├── AGENTS.md                # AI ajanları için vault şema ve iş akışı kılavuzu
+├── 0 Inbox/
+│   └── Tasks/               # Projesiz hızlı görevler
+├── 1 Projects/
+│   └── <Proje Adı>/
+│       ├── <Proje Adı>.md   # para: project
+│       └── Tasks/           # type: task
+├── 2 Areas/                 # para: area
+├── 3 Resources/             # para: resource
+└── 4 Archive/               # Arşivlenen notlar ve proje klasörleri
+```
+
+Tüm klasör yolları, WIP sınırı, günlük kapasite dakikası ve Pomodoro profilleri **Settings → PARA Command Center** ekranından özelleştirilebilir.
+
+---
+
+## Klavye Kısayolları
+
+| Kısayol | İşlev |
+| :--- | :--- |
+| `1` – `6` | Birincil görünümler (*Bugün / Inbox / Projects / Areas / Resources / Archive*) |
+| `Ctrl/Cmd + K` | Hızlı PARA arama modalı (aktif öğeler arşivden önce sıralanır) |
+| `Ctrl/Cmd + Z` | Son PARA işlemini geri al (Undo) |
+| `Tab` *(Yakalama çubuğunda)* | *Not* ↔ *Görev* yakalama modu arasında geçiş |
+| `Esc` | Proje/Alan detayından veya aktif alt araç görünümünden çıkış |
+| `Space` | *Sayaç* ekranında başlat / duraklat |
+| `j` / `k` (veya `↓` / `↑`) | *Inbox* listesinde kayıt seçimi |
+| `t` / `p` / `l` / `r` / `a` | Seçili *Inbox* öğesini *Görev / Proje / Alana bağla / Kaynak / Arşiv* yap |
+| `Ctrl/Cmd + Alt + Tık` | Notu yan bölmede (split pane) aç |
+
+---
+
+## Gizlilik & Senkronizasyon (Syncthing / Git / Obsidian Sync)
+
+- **%100 Çevrimdışı:** Hiçbir ağ çağrısı, telemetri veya harici CDN/font bağlantısı içermez.
+- **Çakışmasız Senkronizasyon:** Çalışan Pomodoro sayacı, aktif sekme ve filtre durumları cihaza özel `localStorage` içinde saklanır; Markdown dosyaları yalnızca gerçek kullanıcı aksiyonlarında güncellenir.

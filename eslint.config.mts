@@ -6,6 +6,9 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
+		'doc',
+		'scripts',
+		'tests',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
 		'versions.json',
@@ -29,4 +32,37 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		rules: {
+			// Obsidian 1.13+ declarative settings API; not in obsidian@1.12.3 types
+			// and this plugin targets minAppVersion 1.8.7.
+			'obsidianmd/settings-tab/prefer-setting-definitions': 'off',
+			// Keep sentence-case active while allowing PARA/Turkish domain terms
+			// and the lowercase unit placeholder "dk" (dakika).
+			'obsidianmd/ui/sentence-case': [
+				'warn',
+				{
+					acronyms: [
+						'PARA',
+						'WIP',
+						'API',
+						'URL',
+						'UI',
+						'SVG',
+						'YAML',
+						'JSON',
+						'ID',
+						'PDF',
+						'HTML',
+						'CSS',
+						'HTTP',
+						'HTTPS',
+						'CLI',
+					],
+					ignoreWords: ['Inbox', 'Tasks'],
+					ignoreRegex: ['^dk$'],
+				},
+			],
+		},
+	},
 );

@@ -1,12 +1,16 @@
 {
-	"name": "obsidian-sample-plugin",
-	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"name": "para-command",
+	"version": "0.1.0",
+	"description": "Turns PARA into an action-first control panel with projects, tasks, inbox triage and a focus timer.",
+	"author": "Babamurat Usmanov",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"test": "node scripts/run-tests.mjs",
+		"install:vault": "node scripts/install-vault.mjs",
+		"package:mvp": "npm run build && node scripts/package-mvp.mjs",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"lint": "eslint ."
 	},
