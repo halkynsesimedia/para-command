@@ -267,7 +267,7 @@ export function renderAreasView(
 			return;
 		}
 
-		const grid = resultsWrap.createDiv({ cls: 'para-projects-grid' });
+		const grid = resultsWrap.createDiv({ cls: 'para-project-grid' });
 		for (const item of filtered) {
 			renderAreaVitalityCard(grid, plugin, snap, item);
 		}
