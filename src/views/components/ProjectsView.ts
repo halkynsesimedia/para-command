@@ -20,6 +20,7 @@ import { todayISO } from '../../utils/dates';
 import { formatDueBadge, formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
 import { renderEmptyState, renderHero } from './hero';
+import { renderKpiStrip } from './kpiStrip';
 import { renderProjectWidgetStrip } from './projectWidgets';
 
 /**
@@ -64,6 +65,56 @@ export function renderProjectsView(
 			});
 		},
 	});
+
+	// Bento 4-card KPI strip for Projects
+	let sumDone = 0;
+	let sumTotal = 0;
+	for (const p of active) {
+		const pr = projectProgress(snap, p.path);
+		sumDone += pr.done;
+		sumTotal += pr.total;
+	}
+	const overallRatio = sumTotal > 0 ? sumDone / sumTotal : 0;
+	const overallPct = Math.round(overallRatio * 100);
+	renderKpiStrip(parent, 'Projeler özet metrikleri', [
+		{
+			featured: true,
+			icon: 'folder-kanban',
+			label: 'Aktif / WIP',
+			badge: wip.over ? 'Sınır aşıldı' : 'Dengede',
+			badgeTone: wip.over ? 'warn' : 'ok',
+			value: `${wip.active} / ${wip.limit}`,
+			detail: waiting.length > 0 ? `${waiting.length} beklemede` : 'bekleyen yok',
+			ratio: wip.limit > 0 ? Math.min(1, wip.active / wip.limit) : 0,
+		},
+		{
+			icon: 'trending-up',
+			label: 'Toplam ilerleme',
+			badge: `${overallPct}% bitti`,
+			badgeTone: overallPct >= 70 && sumTotal > 0 ? 'ok' : 'neutral',
+			value: `${overallPct}%`,
+			detail: `${sumDone} / ${sumTotal} görev`,
+			ratio: overallRatio,
+		},
+		{
+			icon: 'alert-circle',
+			label: 'Takılı projeler',
+			badge: stuckSet.size > 0 ? 'Görev ekle' : 'Temiz',
+			badgeTone: stuckSet.size > 0 ? 'warn' : 'ok',
+			value: String(stuckSet.size),
+			detail: 'sonraki adımı eksik',
+			ratio: active.length > 0 ? stuckSet.size / active.length : 0,
+		},
+		{
+			icon: 'archive',
+			label: 'Eski / arşivlik',
+			badge: needsArchive.length > 0 ? `${needsArchive.length} kapanacak` : 'Güncel',
+			badgeTone: staleSet.size > 0 || needsArchive.length > 0 ? 'warn' : 'ok',
+			value: String(staleSet.size),
+			detail: `${settings.staleDays}+ gün sessiz`,
+			ratio: active.length > 0 ? staleSet.size / active.length : 0,
+		},
+	]);
 
 	if (plugin.settings.showDotWidgets) {
 		renderProjectWidgetStrip(parent, plugin, snap, today);

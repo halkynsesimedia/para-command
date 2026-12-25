@@ -12,6 +12,14 @@ export type Priority = 1 | 2 | 3;
 /** Lightweight CODE "Distill" maturity stage for resource notes. */
 export type DistillStage = 'raw' | 'summary' | 'evergreen';
 
+/** Built-in recurrence rule for routine/repeating tasks. */
+export type RecurrenceRule =
+	| 'daily'
+	| 'weekdays'
+	| 'weekly'
+	| 'biweekly'
+	| 'monthly';
+
 /** A frontmatter value that could not be read as intended. */
 export interface SchemaIssue {
 	field: string;
@@ -43,6 +51,12 @@ export interface TaskData {
 	kind: 'task';
 	/** Raw link text of the project (without brackets). */
 	projectLink?: string;
+	/** Optional area link for standalone tasks that do not need a project. */
+	areaLink?: string;
+	/** Optional parent task link for subtask / dependency tracking. */
+	parentLink?: string;
+	/** Optional recurrence rule (advances `scheduled` when completed). */
+	repeat?: RecurrenceRule;
 	status: TaskStatus;
 	scheduled?: string;
 	time?: string;
@@ -77,6 +91,10 @@ export type TaskItem = FileInfo &
 	TaskData & {
 		/** Resolved path of the project note, if the link resolves. */
 		projectPath?: string;
+		/** Resolved path of the area note, if the link resolves. */
+		areaPath?: string;
+		/** Resolved path of the parent task note, if the link resolves. */
+		parentPath?: string;
 	};
 
 export type ParaItem = ContainerItem | TaskItem;

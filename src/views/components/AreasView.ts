@@ -25,6 +25,7 @@ import {
 	type AreaSummaryMetric,
 } from './areaWidgets';
 import { renderEmptyState, renderHero } from './hero';
+import { renderKpiStrip } from './kpiStrip';
 import { renderSearchBox } from './ParaListView';
 
 export interface AreasViewState {
@@ -143,6 +144,51 @@ export function renderAreasView(
 		heading: 'AREAS',
 		subtitle: `${areaNotes.length} sorumluluk alanı · ${liveCount} canlı · ${neglectedCount} ihmal edilen${implicitCount > 0 ? ` · ${implicitCount} örtük` : ''}`,
 	});
+
+	// Bento 4-card KPI strip for Areas
+	const totalAreaWeekSpent = enriched.reduce((sum, e) => sum + e.weekSpent, 0);
+	renderKpiStrip(parent, 'Alanlar özet metrikleri', [
+		{
+			featured: true,
+			icon: 'layers',
+			label: 'Canlı alanlar',
+			badge: `${areaNotes.length} tanımlı`,
+			badgeTone: liveCount > 0 ? 'ok' : 'neutral',
+			value: String(liveCount),
+			detail: 'aktif projesi olan',
+			ratio: enriched.length > 0 ? liveCount / enriched.length : 0,
+			onClick: () => onStateChange({ filter: state.filter === 'active' ? 'all' : 'active' }),
+		},
+		{
+			icon: 'alert-triangle',
+			label: 'İhmal edilen',
+			badge: neglectedCount > 0 ? 'Gözden geçir' : 'Dengede',
+			badgeTone: neglectedCount > 0 ? 'warn' : 'ok',
+			value: String(neglectedCount),
+			detail: 'aktif projesi yok',
+			ratio: areaNotes.length > 0 ? neglectedCount / areaNotes.length : 0,
+			onClick: () => onStateChange({ filter: state.filter === 'neglected' ? 'all' : 'neglected' }),
+		},
+		{
+			icon: 'link-2',
+			label: 'Örtük / sahipsiz',
+			badge: unassignedActive > 0 ? `${unassignedActive} proje alansız` : 'Bağlı',
+			badgeTone: implicitCount > 0 || unassignedActive > 0 ? 'warn' : 'ok',
+			value: String(implicitCount),
+			detail: 'resmileşmemiş alan',
+			ratio: enriched.length > 0 ? implicitCount / enriched.length : 0,
+			onClick: () => onStateChange({ filter: state.filter === 'implicit' ? 'all' : 'implicit' }),
+		},
+		{
+			icon: 'timer',
+			label: 'Haftalık odak',
+			badge: 'Bu hafta',
+			badgeTone: totalAreaWeekSpent > 0 ? 'ok' : 'neutral',
+			value: formatMinutes(totalAreaWeekSpent),
+			detail: 'alanlara dağıtılan',
+			ratio: Math.min(1, totalAreaWeekSpent / 600),
+		},
+	]);
 
 	if (plugin.settings.showDotWidgets) {
 		const widgetMetrics: AreaSummaryMetric[] = enriched.map((e) => ({

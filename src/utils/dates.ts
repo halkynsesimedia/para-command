@@ -88,6 +88,30 @@ export function weekDaysOf(iso: string): WeekDayInfo[] {
 	return days;
 }
 
+/**
+ * Returns `count` consecutive days centered around `centerISO`.
+ * Used by the responsive vertical pill strip so wide screens show more days
+ * with tighter gaps instead of stretching 7 pills far apart.
+ */
+export function dayRangeAround(centerISO: string, count: number): WeekDayInfo[] {
+	const safeCount = Math.max(1, Math.floor(count));
+	const half = Math.floor(safeCount / 2);
+	const center = parseISO(centerISO);
+
+	const days: WeekDayInfo[] = [];
+	for (let i = -half; i < safeCount - half; i++) {
+		const d = new Date(center.getFullYear(), center.getMonth(), center.getDate() + i);
+		const dayIdx = d.getDay();
+		days.push({
+			iso: toISODate(d),
+			shortLabel: WEEKDAY_SHORT[dayIdx] ?? '',
+			dayNumber: d.getDate(),
+			fullLabel: WEEKDAY_FULL[dayIdx] ?? '',
+		});
+	}
+	return days;
+}
+
 export function dayHeadingLabel(iso: string, today: string): string {
 	if (iso === today) return 'BUGÜN';
 	if (iso === addDays(today, 1)) return 'YARIN';

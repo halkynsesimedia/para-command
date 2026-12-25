@@ -16,6 +16,7 @@ import { bindOpenFileHandlers } from '../../utils/openFile';
 import { renderAttachmentRow } from './attachmentRow';
 import { renderCaptureBar } from './captureBar';
 import { renderEmptyState, renderHero } from './hero';
+import { renderKpiStrip } from './kpiStrip';
 
 /**
  * Renders the `INBOX.` triage screen: both raw `para: inbox` notes and
@@ -43,6 +44,47 @@ export function renderInboxView(
 				: `${notes.length} not · ${looseTasks.length} projesiz görev${inboxFiles.length > 0 ? ` · ${inboxFiles.length} dosya` : ''} · Toplam ${total} karar`,
 	});
 
+	// Bento 4-card KPI strip for Inbox
+	renderKpiStrip(parent, 'Inbox özet metrikleri', [
+		{
+			featured: true,
+			icon: 'inbox',
+			label: 'Bekleyen karar',
+			badge: total === 0 ? 'Sıfırlandı' : total > 10 ? 'Triyaj zamanı' : 'Açık',
+			badgeTone: total === 0 ? 'ok' : total > 10 ? 'warn' : 'neutral',
+			value: String(total),
+			detail: total === 0 ? 'masa temiz' : 'toplam kayıt',
+			ratio: Math.min(1, total / 15),
+		},
+		{
+			icon: 'file-text',
+			label: 'Gelen notlar',
+			badge: notes.length > 0 ? 'İşle' : 'Temiz',
+			badgeTone: notes.length > 0 ? 'neutral' : 'ok',
+			value: String(notes.length),
+			detail: 'sınıflandırılacak',
+			ratio: total > 0 ? notes.length / total : 0,
+		},
+		{
+			icon: 'check-square',
+			label: 'Projesiz görev',
+			badge: looseTasks.length > 0 ? 'Bağla' : 'Temiz',
+			badgeTone: looseTasks.length > 0 ? 'warn' : 'ok',
+			value: String(looseTasks.length),
+			detail: 'projesi eksik',
+			ratio: total > 0 ? looseTasks.length / total : 0,
+		},
+		{
+			icon: 'paperclip',
+			label: 'Gelen dosyalar',
+			badge: inboxFiles.length > 0 ? 'Taşı' : 'Temiz',
+			badgeTone: inboxFiles.length > 0 ? 'neutral' : 'ok',
+			value: String(inboxFiles.length),
+			detail: 'PDF, görsel, belge',
+			ratio: total > 0 ? inboxFiles.length / total : 0,
+		},
+	]);
+
 	renderCaptureBar(parent, plugin, {
 		placeholder: "Yeni bir fikir yakala ve Inbox'a düşür…",
 		buttonLabel: 'Yakala',
@@ -58,7 +100,7 @@ export function renderInboxView(
 	}
 
 	if (notes.length > 0) {
-		const group = parent.createDiv({ cls: 'para-group' });
+		const group = parent.createDiv({ cls: 'para-group para-bento-card para-bento-section' });
 		const head = group.createDiv({ cls: 'para-group-head' });
 		head.createSpan({ cls: 'para-label', text: 'Gelen notlar' });
 		head.createSpan({ cls: 'para-badge', text: String(notes.length) });
@@ -70,7 +112,7 @@ export function renderInboxView(
 	}
 
 	if (looseTasks.length > 0) {
-		const group = parent.createDiv({ cls: 'para-group' });
+		const group = parent.createDiv({ cls: 'para-group para-bento-card para-bento-section' });
 		const head = group.createDiv({ cls: 'para-group-head' });
 		head.createSpan({ cls: 'para-label', text: 'Projesiz görevler' });
 		head.createSpan({ cls: 'para-badge', text: String(looseTasks.length) });
@@ -89,7 +131,7 @@ export function renderInboxView(
 	}
 
 	if (inboxFiles.length > 0) {
-		const group = parent.createDiv({ cls: 'para-group' });
+		const group = parent.createDiv({ cls: 'para-group para-bento-card para-bento-section' });
 		const head = group.createDiv({ cls: 'para-group-head' });
 		head.createSpan({ cls: 'para-label', text: 'Gelen dosyalar (PDF, görsel, belge)' });
 		head.createSpan({ cls: 'para-badge', text: String(inboxFiles.length) });

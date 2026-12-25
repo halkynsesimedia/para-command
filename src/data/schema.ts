@@ -5,6 +5,7 @@ import type {
 	ParaKind,
 	ParsedNote,
 	Priority,
+	RecurrenceRule,
 	SchemaIssue,
 	TaskData,
 	TaskStatus,
@@ -124,6 +125,33 @@ const DISTILL_SYNONYMS: Record<string, DistillStage> = {
 	pinned: 'evergreen',
 };
 
+const RECURRENCE_SYNONYMS: Record<string, RecurrenceRule> = {
+	daily: 'daily',
+	day: 'daily',
+	gunluk: 'daily',
+	günlük: 'daily',
+	'her gun': 'daily',
+	'her gün': 'daily',
+	weekdays: 'weekdays',
+	weekday: 'weekdays',
+	'hafta ici': 'weekdays',
+	'hafta içi': 'weekdays',
+	'is gunleri': 'weekdays',
+	'iş günleri': 'weekdays',
+	weekly: 'weekly',
+	week: 'weekly',
+	haftalik: 'weekly',
+	haftalık: 'weekly',
+	biweekly: 'biweekly',
+	'2 haftada bir': 'biweekly',
+	'iki haftada bir': 'biweekly',
+	fortnightly: 'biweekly',
+	monthly: 'monthly',
+	month: 'monthly',
+	aylik: 'monthly',
+	aylık: 'monthly',
+};
+
 const PRIORITY_SYNONYMS: Record<string, Priority> = {
 	'1': 1,
 	p1: 1,
@@ -207,6 +235,9 @@ function parseTask(fm: RawFrontmatter, issues: SchemaIssue[]): TaskData {
 	return {
 		kind: 'task',
 		projectLink: readLink(fm, 'project', issues),
+		areaLink: readLink(fm, 'area', issues),
+		parentLink: readLink(fm, 'parent', issues),
+		repeat: readEnum(fm, 'repeat', RECURRENCE_SYNONYMS, issues),
 		status: readEnum(fm, 'status', TASK_STATUS_SYNONYMS, issues) ?? 'todo',
 		scheduled: readDate(fm, 'scheduled', issues),
 		time: readTime(fm, 'time', issues),

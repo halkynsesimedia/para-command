@@ -20,6 +20,8 @@ export interface ParaSnapshot {
 	tasks: TaskItem[];
 	/** Tasks grouped by resolved project path. */
 	tasksByProject: ReadonlyMap<string, TaskItem[]>;
+	/** Subtasks grouped by resolved parent task path. */
+	subtasksByParent: ReadonlyMap<string, TaskItem[]>;
 	/** Non-Markdown attachments (PDF, images, docs) inside PARA folders. */
 	attachments: AttachmentItem[];
 }
@@ -46,6 +48,7 @@ export function buildSnapshot(
 	const containers: ContainerItem[] = [];
 	const tasks: TaskItem[] = [];
 	const tasksByProject = new Map<string, TaskItem[]>();
+	const subtasksByParent = new Map<string, TaskItem[]>();
 	const attachments = [...rawAttachments].sort((a, b) => b.mtime - a.mtime);
 
 	for (const raw of items) {
@@ -53,13 +56,24 @@ export function buildSnapshot(
 			const projectPath = raw.projectLink
 				? (resolve(raw.projectLink, raw.path) ?? undefined)
 				: undefined;
-			const task: TaskItem = { ...raw, projectPath };
+			const areaPath = raw.areaLink
+				? (resolve(raw.areaLink, raw.path) ?? undefined)
+				: undefined;
+			const parentPath = raw.parentLink
+				? (resolve(raw.parentLink, raw.path) ?? undefined)
+				: undefined;
+			const task: TaskItem = { ...raw, projectPath, areaPath, parentPath };
 			tasks.push(task);
 			byPath.set(task.path, task);
 			if (projectPath) {
 				const list = tasksByProject.get(projectPath) ?? [];
 				list.push(task);
 				tasksByProject.set(projectPath, list);
+			}
+			if (parentPath) {
+				const subs = subtasksByParent.get(parentPath) ?? [];
+				subs.push(task);
+				subtasksByParent.set(parentPath, subs);
 			}
 		} else {
 			const areaPath = raw.areaLink
@@ -70,7 +84,7 @@ export function buildSnapshot(
 			byPath.set(container.path, container);
 		}
 	}
-	return { byPath, containers, tasks, tasksByProject, attachments };
+	return { byPath, containers, tasks, tasksByProject, subtasksByParent, attachments };
 }
 
 /** Non-Markdown attachments inside a specific folder (or its subfolders). */
@@ -154,6 +168,17 @@ export function activeProjects(snap: ParaSnapshot): ContainerItem[] {
 
 export function tasksOf(snap: ParaSnapshot, projectPath: string): TaskItem[] {
 	return snap.tasksByProject.get(projectPath) ?? [];
+}
+
+export function subtasksOf(snap: ParaSnapshot, parentTaskPath: string): TaskItem[] {
+	return snap.subtasksByParent.get(parentTaskPath) ?? [];
+}
+
+export function subtaskProgress(snap: ParaSnapshot, parentTaskPath: string): Progress {
+	const counted = subtasksOf(snap, parentTaskPath).filter((t) => t.status !== 'dropped');
+	const done = counted.filter((t) => t.status === 'done').length;
+	const total = counted.length;
+	return { done, total, ratio: total === 0 ? 0 : done / total };
 }
 
 export interface Progress {
@@ -266,9 +291,29 @@ export function inboxNotes(snap: ParaSnapshot): ContainerItem[] {
 		.sort((a, b) => (a.created ?? '').localeCompare(b.created ?? '') || a.mtime - b.mtime);
 }
 
-/** Open tasks with no (resolvable) project: they still need a decision. */
+/**
+ * True when a task intentionally stands outside any project — either linked
+ * directly to an Area or given a concrete `scheduled`/`due` date.
+ */
+export function isStandaloneTask(task: TaskItem): boolean {
+	return (
+		!task.projectPath &&
+		(Boolean(task.areaLink?.trim()) ||
+			Boolean(task.parentPath) ||
+			Boolean(task.scheduled) ||
+			Boolean(task.due) ||
+			Boolean(task.repeat))
+	);
+}
+
+/**
+ * Open tasks that still need a decision in Inbox: no project, no area,
+ * and no scheduled/due date.
+ */
 export function unassignedTasks(snap: ParaSnapshot): TaskItem[] {
-	return snap.tasks.filter((t) => isOpenTask(t) && !t.projectPath).sort(compareTasks);
+	return snap.tasks
+		.filter((t) => isOpenTask(t) && !t.projectPath && !isStandaloneTask(t))
+		.sort(compareTasks);
 }
 
 export function inboxCount(snap: ParaSnapshot): number {

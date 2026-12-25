@@ -6,9 +6,11 @@ import type {
 	ParaKind,
 	PlacementFix,
 	Priority,
+	RecurrenceRule,
 	TaskStatus,
 } from '../types';
-import { todayISO } from '../utils/dates';
+import { addDays, daysBetween, todayISO } from '../utils/dates';
+import { nextOccurrenceISO, RECURRENCE_LABELS } from '../utils/recurrence';
 import {
 	isFolderNote,
 	joinPath,
@@ -39,6 +41,9 @@ export interface TaskMetaPatch {
 	priority?: Priority | null;
 	due?: string | null;
 	scheduled?: string | null;
+	area?: string | null;
+	parent?: string | null;
+	repeat?: RecurrenceRule | null;
 }
 
 export interface NewProjectOptions {
@@ -465,6 +470,49 @@ export class ParaActions {
 
 	async setTaskStatus(file: TFile, status: TaskStatus): Promise<void> {
 		const prevFm = this.snapshotFrontmatter(file);
+		const existing = this.app.metadataCache.getFileCache(file)?.frontmatter;
+		const parsedRepeat =
+			typeof existing?.repeat === 'string'
+				? existing.repeat.trim().toLowerCase()
+				: undefined;
+		const repeatRule: RecurrenceRule | undefined =
+			parsedRepeat === 'daily' ||
+			parsedRepeat === 'weekdays' ||
+			parsedRepeat === 'weekly' ||
+			parsedRepeat === 'biweekly' ||
+			parsedRepeat === 'monthly'
+				? parsedRepeat
+				: undefined;
+
+		if (status === 'done' && repeatRule) {
+			const today = todayISO();
+			const baseDate =
+				typeof existing?.scheduled === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(existing.scheduled)
+					? existing.scheduled
+					: today;
+			const nextDate = nextOccurrenceISO(baseDate < today ? today : baseDate, repeatRule);
+			const patch: Patch = {
+				status: 'todo',
+				scheduled: nextDate,
+				completed: today,
+			};
+			if (typeof existing?.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(existing.due)) {
+				const delta = daysBetween(baseDate < today ? today : baseDate, nextDate);
+				patch.due = addDays(existing.due, delta);
+			}
+			await this.patch(file, patch);
+			this.recordUndo({
+				label: `Tekrarlandı (${RECURRENCE_LABELS[repeatRule]} → ${nextDate}): ${file.basename}`,
+				previousPath: file.path,
+				currentPath: file.path,
+				isFolder: false,
+				notePreviousPath: file.path,
+				noteCurrentPath: file.path,
+				previousFrontmatter: prevFm,
+			});
+			return;
+		}
+
 		await this.patch(file, {
 			status,
 			completed: status === 'done' ? todayISO() : undefined,
@@ -510,6 +558,9 @@ export class ParaActions {
 		if ('priority' in meta) patch.priority = meta.priority ?? undefined;
 		if ('due' in meta) patch.due = meta.due ?? undefined;
 		if ('scheduled' in meta) patch.scheduled = meta.scheduled ?? undefined;
+		if ('area' in meta) patch.area = meta.area ? `[[${meta.area}]]` : undefined;
+		if ('parent' in meta) patch.parent = meta.parent ? `[[${meta.parent}]]` : undefined;
+		if ('repeat' in meta) patch.repeat = meta.repeat ?? undefined;
 		await this.patch(file, patch);
 		this.recordUndo({
 			label: `Görev güncellendi: ${file.basename}`,

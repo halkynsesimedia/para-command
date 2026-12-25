@@ -26,6 +26,7 @@ import {
 } from '../../utils/format';
 import { bindOpenFileHandlers, openVaultFile } from '../../utils/openFile';
 import { renderEmptyState, renderHero } from './hero';
+import { renderKpiStrip } from './kpiStrip';
 import { renderSearchBox } from './ParaListView';
 import {
 	renderResourceWidgetStrip,
@@ -92,6 +93,52 @@ export function renderResourcesView(
 		heading: 'RESOURCES',
 		subtitle: `${allNotes.length} not · ${resourceFiles.length} dosya · ${coreCount} çekirdek · ${unlinkedTotal} alansız`,
 	});
+
+	// Bento 4-card KPI strip for Resources
+	const distillRatio = allNotes.length > 0 ? (coreCount + sumCount) / allNotes.length : 0;
+	renderKpiStrip(parent, 'Kaynaklar özet metrikleri', [
+		{
+			featured: true,
+			icon: 'book-open',
+			label: 'Toplam kaynak',
+			badge: `${allNotes.length} not`,
+			badgeTone: totalResources > 0 ? 'ok' : 'neutral',
+			value: String(totalResources),
+			detail: `${resourceFiles.length} ek dosya`,
+			ratio: Math.min(1, totalResources / 40),
+			onClick: () => onStateChange({ format: 'all', distill: 'all', area: 'all' }),
+		},
+		{
+			icon: 'sparkles',
+			label: 'Çekirdek (evergreen)',
+			badge: `${Math.round(distillRatio * 100)}% damıtıldı`,
+			badgeTone: coreCount > 0 ? 'ok' : 'neutral',
+			value: String(coreCount),
+			detail: `${sumCount} özet · ${rawCount} ham`,
+			ratio: distillRatio,
+			onClick: () => onStateChange({ distill: state.distill === 'evergreen' ? 'all' : 'evergreen', format: 'note' }),
+		},
+		{
+			icon: 'file-archive',
+			label: 'PDF & görsel',
+			badge: `${dataCount} tablo/medya`,
+			badgeTone: 'neutral',
+			value: String(docCount + imgCount),
+			detail: `${docCount} belge · ${imgCount} görsel`,
+			ratio: totalResources > 0 ? (docCount + imgCount) / totalResources : 0,
+			onClick: () => onStateChange({ format: state.format === 'doc' ? 'all' : 'doc' }),
+		},
+		{
+			icon: 'unlink',
+			label: 'Alansız kaynak',
+			badge: unlinkedTotal > 0 ? 'Sınıflandır' : 'Tamam',
+			badgeTone: unlinkedTotal > 0 ? 'warn' : 'ok',
+			value: String(unlinkedTotal),
+			detail: 'alan etiketi eksik',
+			ratio: totalResources > 0 ? unlinkedTotal / totalResources : 0,
+			onClick: () => onStateChange({ area: state.area === 'none' ? 'all' : 'none' }),
+		},
+	]);
 
 	if (plugin.settings.showDotWidgets) {
 		renderResourceWidgetStrip(

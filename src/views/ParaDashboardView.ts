@@ -170,9 +170,9 @@ export class ParaDashboardView extends ItemView {
 
 		const inner = main.createDiv({
 			cls:
-				activeTab === 'focus' || activeTab === 'planner'
-					? 'para-inner para-inner-wide'
-					: 'para-inner',
+				activeTab === 'timer'
+					? 'para-inner'
+					: 'para-inner para-inner-wide',
 		});
 		this.timerHandle = null;
 

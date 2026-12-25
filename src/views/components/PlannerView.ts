@@ -4,6 +4,7 @@ import {
 	isOpenTask,
 	isVisibleTask,
 	projectOf,
+	subtaskProgress,
 	tasksForDay,
 	type ParaSnapshot,
 } from '../../data/selectors';
@@ -19,7 +20,9 @@ import {
 	TIME_BUCKETS,
 	type TimeBucketDef,
 } from '../../utils/plannerBuckets';
+import { RECURRENCE_LABELS } from '../../utils/recurrence';
 import { renderHero } from './hero';
+import { renderKpiStrip } from './kpiStrip';
 import { renderSearchBox } from './ParaListView';
 import { renderVerticalWeekStrip } from './weekStrip';
 
@@ -59,7 +62,9 @@ export function renderPlannerView(
 	renderHero(parent, {
 		eyebrow: selectedDay,
 		heading: 'PLANLAYICI',
-		subtitle: `${dayTasks.length} planlı · ${formatMinutes(totalMinutes)} iş · ${allUnplanned.length} plansız görev`,
+		subtitle: selectedDay === today
+			? 'Görevleri gün kapsüllerine veya saat dilimlerine sürükle.'
+			: `${selectedDay} günü için zaman planlaması.`,
 		rightSlot: (side) => {
 			const btn = side.createEl('button', {
 				cls: 'para-btn para-btn-crimson',
@@ -72,8 +77,54 @@ export function renderPlannerView(
 		},
 	});
 
-	// Week strip (vertical day capsules, drop targets for scheduling)
-	renderVerticalWeekStrip(parent, {
+	// Bento 4-card KPI strip for Planner
+	const capRatio = capacity > 0 ? Math.min(1, totalMinutes / capacity) : 0;
+	const dayTotal = dayTasks.length + doneTasks.length;
+	const doneRatio = dayTotal > 0 ? doneTasks.length / dayTotal : 0;
+	const timedCount = dayTasks.filter((t) => Boolean(t.time)).length;
+	renderKpiStrip(parent, 'Planlayıcı özet metrikleri', [
+		{
+			featured: true,
+			icon: 'gauge',
+			label: 'Kapasite yükü',
+			badge: overloaded ? 'Aşıldı' : `${Math.round((totalMinutes / Math.max(1, capacity)) * 100)}% dolu`,
+			badgeTone: overloaded ? 'warn' : 'ok',
+			value: formatMinutes(totalMinutes),
+			detail: `/ ${formatMinutes(capacity)} kapasite`,
+			ratio: capRatio,
+		},
+		{
+			icon: 'calendar-check',
+			label: 'Planlı görev',
+			badge: timedCount > 0 ? `${timedCount} saatli` : 'Esnek',
+			badgeTone: 'neutral',
+			value: String(dayTasks.length),
+			detail: selectedDay === today ? 'bugün için' : selectedDay,
+			ratio: capRatio,
+		},
+		{
+			icon: 'inbox',
+			label: 'Plansız kuyruk',
+			badge: allUnplanned.length > 8 ? 'Kabarıyor' : 'Kontrollü',
+			badgeTone: allUnplanned.length > 8 ? 'warn' : 'neutral',
+			value: String(allUnplanned.length),
+			detail: 'sürükleyip yerleştir',
+			ratio: Math.min(1, allUnplanned.length / 20),
+		},
+		{
+			icon: 'check-circle-2',
+			label: 'Tamamlanan',
+			badge: doneTasks.length > 0 ? 'İlerliyor' : 'Başla',
+			badgeTone: doneTasks.length > 0 ? 'ok' : 'neutral',
+			value: String(doneTasks.length),
+			detail: dayTotal > 0 ? `/ ${dayTotal} görev` : 'henüz yok',
+			ratio: doneRatio,
+		},
+	]);
+
+	// Week strip breathes directly with its own capsules (no outer heavy box)
+	const weekWrap = parent.createDiv({ cls: 'para-planner-week-wrap' });
+	renderVerticalWeekStrip(weekWrap, {
 		snap,
 		today,
 		selectedDay,
@@ -90,7 +141,7 @@ export function renderPlannerView(
 	const grid = parent.createDiv({ cls: 'para-planner-grid' });
 
 	// Left: Unplanned queue (also a drop target to unschedule a planned task)
-	const left = grid.createDiv({ cls: 'para-planner-col para-planner-dropzone' });
+	const left = grid.createDiv({ cls: 'para-planner-col para-bento-card para-planner-dropzone' });
 	bindDropTarget(left, (taskPath) => {
 		const f = plugin.app.vault.getAbstractFileByPath(taskPath);
 		if (!(f instanceof TFile)) return;
@@ -100,7 +151,7 @@ export function renderPlannerView(
 	const leftHead = left.createDiv({ cls: 'para-planner-head' });
 	const leftCountTitle = leftHead.createSpan({
 		cls: 'para-planner-title',
-		text: `Plansız · ${allUnplanned.length}`,
+		text: 'Plansız kuyruk',
 	});
 	leftHead.createSpan({
 		cls: 'para-meta-text',
@@ -123,14 +174,31 @@ export function renderPlannerView(
 		leftCountTitle.setText(
 			q
 				? `Plansız · ${filtered.length} / ${allUnplanned.length}`
-				: `Plansız · ${allUnplanned.length}`,
+				: 'Plansız kuyruk',
 		);
 
 		if (filtered.length === 0) {
-			unplannedContainer.createDiv({
-				cls: 'para-flat-empty',
-				text: q ? 'Filtreye uyan görev yok.' : 'Tüm açık görevler planlanmış.',
+			const empty = unplannedContainer.createDiv({ cls: 'para-planner-empty' });
+			empty.createDiv({
+				cls: 'para-planner-empty-title',
+				text: q ? 'Filtreye uyan görev yok' : 'Tüm açık görevler planlı',
 			});
+			empty.createDiv({
+				cls: 'para-planner-empty-sub',
+				text: q
+					? 'Arama terimini temizleyip tekrar dene.'
+					: 'Bir görevi plansıza almak için buraya sürükleyebilir veya yeni görev ekleyebilirsin.',
+			});
+			if (!q) {
+				const quickAdd = empty.createEl('button', {
+					cls: 'para-btn para-btn-sm para-btn-ghost',
+					attr: { type: 'button' },
+				});
+				const icon = quickAdd.createSpan({ cls: 'para-btn-icon' });
+				setIcon(icon, 'plus');
+				quickAdd.createSpan({ text: 'Görev yakala' });
+				quickAdd.addEventListener('click', () => plugin.openQuickCapture());
+			}
 			return;
 		}
 		const list = unplannedContainer.createDiv({ cls: 'para-unplanned-list' });
@@ -151,20 +219,25 @@ export function renderPlannerView(
 	unplannedContainer = left.createDiv();
 	renderUnplannedList(filterQuery);
 
-	// Right: Time-of-day buckets + capacity badge
-	const right = grid.createDiv({ cls: 'para-planner-col' });
+	// Right: Time-of-day buckets as clean hairline rows (no nested box soup)
+	const right = grid.createDiv({ cls: 'para-planner-col para-bento-card' });
 	const rightHead = right.createDiv({ cls: 'para-planner-head' });
 	rightHead.createSpan({
 		cls: 'para-planner-title',
-		text: selectedDay === today ? `Bugün · ${selectedDay}` : selectedDay,
+		text: selectedDay === today ? 'Bugünün akışı' : `${selectedDay} akışı`,
 	});
 	const capWrap = rightHead.createDiv({ cls: 'para-inbox-meta' });
-	capWrap.createSpan({
-		cls: overloaded ? 'para-chip para-chip-warn' : 'para-meta-text',
-		text: overloaded
-			? `Yoğun · ${formatMinutes(totalMinutes)} / ${formatMinutes(capacity)}`
-			: `${formatMinutes(totalMinutes)} / ${formatMinutes(capacity)}`,
-	});
+	if (overloaded) {
+		capWrap.createSpan({
+			cls: 'para-chip para-chip-warn',
+			text: `Yoğun · ${formatMinutes(totalMinutes)} / ${formatMinutes(capacity)}`,
+		});
+	} else {
+		capWrap.createSpan({
+			cls: 'para-meta-text',
+			text: `${TIME_BUCKETS.length} zaman dilimi`,
+		});
+	}
 
 	if (overloaded) {
 		const warn = right.createDiv({ cls: 'para-banner para-banner-warn' });
@@ -175,7 +248,7 @@ export function renderPlannerView(
 		});
 	}
 
-	const bucketsWrap = right.createDiv({ cls: 'para-buckets-list' });
+	const bucketsWrap = right.createDiv({ cls: 'para-buckets-list para-buckets-flat' });
 	for (const bucket of TIME_BUCKETS) {
 		const bucketTasks = dayTasks
 			.filter((t) => bucketForTime(t.time) === bucket.id)
@@ -224,7 +297,10 @@ function renderTimeBucket(
 	tasks: TaskItem[],
 	selectedDay: string,
 ): void {
-	const box = parent.createDiv({ cls: 'para-bucket' });
+	const isEmpty = tasks.length === 0;
+	const box = parent.createDiv({
+		cls: isEmpty ? 'para-bucket-row para-bucket-row-empty' : 'para-bucket-row',
+	});
 	bindDropTarget(box, (taskPath) => {
 		const f = plugin.app.vault.getAbstractFileByPath(taskPath);
 		if (!(f instanceof TFile)) return;
@@ -234,15 +310,13 @@ function renderTimeBucket(
 		});
 	});
 
-	const head = box.createDiv({ cls: 'para-bucket-head' });
-	head.createSpan({ cls: 'para-label', text: bucket.label });
-	head.createSpan({ cls: 'para-meta-text', text: bucket.hint });
+	const head = box.createDiv({ cls: 'para-bucket-row-head' });
+	const labelWrap = head.createDiv({ cls: 'para-bucket-row-label' });
+	labelWrap.createSpan({ cls: 'para-label', text: bucket.label });
+	labelWrap.createSpan({ cls: 'para-meta-text', text: bucket.hint });
 
-	if (tasks.length === 0) {
-		box.createDiv({
-			cls: 'para-bucket-empty',
-			text: 'Görev bırak',
-		});
+	if (isEmpty) {
+		head.createSpan({ cls: 'para-bucket-drop-hint', text: 'Görev bırak' });
 		return;
 	}
 
@@ -294,9 +368,10 @@ function renderUnplannedCard(
 	});
 	bindOpenFileHandlers(titleBtn, plugin.app, task.path);
 	const proj = projectOf(snap, task);
+	const contextLabel = proj ? proj.basename : task.areaLink ?? 'Bağımsız';
 	const meta = [
 		task.estimate ? formatMinutes(task.estimate) : undefined,
-		proj?.basename,
+		contextLabel,
 		task.due ? `Son ${task.due}` : undefined,
 	]
 		.filter(Boolean)
@@ -331,8 +406,8 @@ function renderTimeBlock(
 	const block = parent.createDiv({
 		cls:
 			state === 'done'
-				? `para-timeblock para-timeblock-${state}`
-				: `para-timeblock para-timeblock-${state} para-draggable`,
+				? `para-timeblock-inline para-timeblock-${state}`
+				: `para-timeblock-inline para-timeblock-${state} para-draggable`,
 		...(state !== 'done' ? { attr: { draggable: 'true' } } : {}),
 	});
 	if (state !== 'done') {
@@ -342,39 +417,22 @@ function renderTimeBlock(
 		showTaskContextMenu(evt, plugin, task);
 	});
 
-	const head = block.createDiv({ cls: 'para-timeblock-head' });
-	const timeBtn = head.createEl('button', {
-		cls: 'para-timeblock-time para-inline-meta-btn',
+	// Left: compact inline time badge
+	const timeBtn = block.createEl('button', {
+		cls: 'para-timeblock-inline-time para-inline-meta-btn',
 		text: task.time
 			? formatRange(task.time, task.estimate ?? 25)
 			: state === 'done'
-				? 'Tamamlandı'
-				: 'Gün içinde',
+				? 'Bitti'
+				: 'Esnek',
 		attr: { type: 'button', title: 'Saat ve süreyi düzenle' },
 	});
 	timeBtn.addEventListener('click', () => {
 		new TaskQuickEditModal(plugin.app, plugin, task).open();
 	});
 
-	const durWrap = head.createDiv({ cls: 'para-inbox-meta' });
-	if (task.priority && state !== 'done') {
-		durWrap.createSpan({
-			cls:
-				task.priority === 1
-					? 'para-prio-chip para-prio-1'
-					: task.priority === 2
-						? 'para-prio-chip para-prio-2'
-						: 'para-prio-chip para-prio-3',
-			text: `P${task.priority}`,
-		});
-	}
-	durWrap.createSpan({
-		cls: 'para-meta-text',
-		text: task.estimate ? formatMinutes(task.estimate) : '',
-	});
-
-	const body = block.createDiv({ cls: 'para-timeblock-body' });
-	const checkBtn = body.createEl('button', {
+	// Ring check
+	const checkBtn = block.createEl('button', {
 		cls:
 			state === 'done'
 				? 'para-ring-check para-ring-check-done'
@@ -393,19 +451,49 @@ function renderTimeBlock(
 		void plugin.actions.setTaskStatus(f, state === 'done' ? 'todo' : 'done');
 	});
 
-	const info = body.createDiv({ cls: 'para-agenda-main' });
-	const title = info.createEl('button', {
+	// Center: Title + Project
+	const info = block.createDiv({ cls: 'para-agenda-main' });
+	const titleLine = info.createDiv({ cls: 'para-agenda-title-line' });
+	if (task.priority && state !== 'done') {
+		titleLine.createSpan({
+			cls:
+				task.priority === 1
+					? 'para-prio-chip para-prio-1'
+					: task.priority === 2
+						? 'para-prio-chip para-prio-2'
+						: 'para-prio-chip para-prio-3',
+			text: `P${task.priority}`,
+		});
+	}
+	const title = titleLine.createEl('button', {
 		cls: state === 'done' ? 'para-agenda-title para-agenda-title-done' : 'para-agenda-title',
 		text: task.basename,
 		attr: { type: 'button', title: `${task.path} (Ctrl+Alt+Tık: yan bölme)` },
 	});
 	bindOpenFileHandlers(title, plugin.app, task.path);
 	const proj = projectOf(snap, task);
-	if (proj) info.createDiv({ cls: 'para-agenda-sub', text: proj.basename });
+	const subProg = subtaskProgress(snap, task.path);
+	const subParts = [
+		proj ? proj.basename : task.areaLink ?? 'Bağımsız',
+		task.repeat ? `↻ ${RECURRENCE_LABELS[task.repeat]}` : undefined,
+		subProg.total > 0 ? `${subProg.done}/${subProg.total} alt` : undefined,
+		task.parentLink ? `↳ ${task.parentLink}` : undefined,
+	].filter(Boolean);
+	info.createDiv({
+		cls: 'para-agenda-sub',
+		text: subParts.join(' · '),
+	});
 
+	// Right: Duration + quick actions
+	const rightSide = block.createDiv({ cls: 'para-timeblock-inline-right' });
+	if (task.estimate) {
+		rightSide.createSpan({
+			cls: 'para-agenda-dur',
+			text: formatMinutes(task.estimate),
+		});
+	}
 	if (state !== 'done') {
-		const actions = body.createDiv({ cls: 'para-timeblock-actions' });
-		const unschedBtn = actions.createEl('button', {
+		const unschedBtn = rightSide.createEl('button', {
 			cls: 'para-agenda-play',
 			attr: {
 				type: 'button',
@@ -420,7 +508,7 @@ function renderTimeBlock(
 			void plugin.actions.updateTaskMeta(f, { scheduled: null, time: null });
 		});
 
-		const play = actions.createEl('button', {
+		const play = rightSide.createEl('button', {
 			cls: 'para-agenda-play',
 			attr: { type: 'button', 'aria-label': 'Odaklan', title: 'Odaklan' },
 		});

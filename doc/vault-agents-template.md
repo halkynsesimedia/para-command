@@ -67,7 +67,10 @@ created: 2026-12-21
 ```yaml
 ---
 type: task
-project: "[[Web]]"               # boş bırakılırsa projesiz görev (0 Inbox/Tasks/)
+project: "[[Web]]"               # isteğe bağlı (boşsa scheduled/due/area/repeat/parent varsa bağımsız görev sayılır)
+area: "[[Ürün]]"                 # isteğe bağlı sorumluluk alanı (proje gerektirmeyen rutinler/ayak işleri için)
+parent: "[[Ana Görev]]"          # isteğe bağlı üst görev (alt görev / bağımlılık takibi için)
+repeat: weekly                   # isteğe bağlı: daily | weekdays | weekly | biweekly | monthly
 status: todo                     # todo | doing | done | dropped
 scheduled: 2026-12-21            # ajanda ve Planlayıcı günü (isteğe bağlı)
 time: "14:30"                    # tırnak içinde "HH:mm" (Planlayıcı zaman dilimini belirler)
@@ -76,13 +79,17 @@ estimate: 45                     # planlanan süre, dakika (tam sayı)
 pomodoros: 0                     # eklenti yazar — sıfırlama / düşürme
 spent: 0                         # eklenti yazar (dk) — sıfırlama / düşürme
 priority: 2                      # 1 (P1 yüksek) | 2 (P2 normal) | 3 (P3 düşük)
-completed: 2026-12-21            # yalnızca status: done olduğunda yaz
+completed: 2026-12-21            # yalnızca status: done olduğunda (veya repeat ilerletildiğinde) yaz
 created: 2026-12-21
 ---
 Serbest gövde: alt adımlar, bağlantılar, notlar.
 ```
 
-> **Önemli:** Görevlerin `para:` alanı **yoktur**; görünürlüklerini bağlı oldukları projeden devralırlar. Planlayıcı `time` değerine göre görevi otomatik gruplar: `<12:00` Sabah · `12:00–14:59` Öğle · `15:00–17:59` Öğleden sonra · `>=18:00` Akşam · boşsa Gün içinde.
+> **Önemli:** Görevlerin `para:` alanı **yoktur**; görünürlüklerini bağlı oldukları projeden devralırlar.
+> - **Bağımsız görevler:** `project` boş olsa bile `scheduled`, `due`, `area`, `repeat` veya `parent` alanlarından biri doluysa görev `Inbox`'a düşmez; normal görev olarak **Bugün** ve **Planlayıcı**'da görünür.
+> - **Tekrarlayan görevler (`repeat`):** Eklenti `repeat` tanımlı bir görevi tamamladığında kapatmak yerine `completed: bugün` yazar ve `scheduled` (varsa `due`) tarihini sonraki tekrarına (`daily`, `weekdays`, `weekly`, `biweekly`, `monthly`) otomatik taşır. Türkçe eş anlamlılar (`günlük`, `hafta içi`, `haftalık`, `2 haftada bir`, `aylık`) da desteklenir.
+> - **Alt görevler (`parent`):** `parent: "[[Ana Görev]]"` tanımlanan görevler ana görevin satırında `tamamlanan/toplam alt` rozetiyle takip edilir.
+> - **Zaman dilimleri:** Planlayıcı `time` değerine göre görevi otomatik gruplar: `<12:00` Sabah · `12:00–14:59` Öğle · `15:00–17:59` Öğleden sonra · `>=18:00` Akşam · boşsa Gün içinde.
 
 ### 3.3. Sorumluluk Alanı (`para: area`) — `2 Areas/<Alan>.md`
 

@@ -11,13 +11,17 @@ import { computePlacementFix } from '../src/data/paths';
 import {
 	buildSnapshot,
 	inboxCount,
+	isStandaloneTask,
 	nextTask,
 	overdueTasks,
 	placementIssues,
 	projectProgress,
 	staleProjects,
 	stuckProjects,
+	subtaskProgress,
+	subtasksOf,
 	tasksForDay,
+	unassignedTasks,
 	wipState,
 } from '../src/data/selectors';
 import { DEFAULT_SETTINGS, mergeSettings, resolvePomodoro } from '../src/settings/settings';
@@ -32,6 +36,7 @@ import {
 } from '../src/utils/dates';
 import { extractExcerpt } from '../src/utils/excerpt';
 import { formatDueBadge, formatMinutes } from '../src/utils/format';
+import { nextOccurrenceISO } from '../src/utils/recurrence';
 import {
 	completePhase,
 	createIdleState,
@@ -339,6 +344,146 @@ describe('selectors', () => {
 			over: true,
 		});
 		assert.equal(placementIssues(snap, FOLDERS).length, 0);
+	});
+
+	it('treats dated or area-linked non-project tasks as standalone instead of inbox items', () => {
+		const now = 30 * DAY_MS;
+		const parsed = parseFrontmatter({
+			type: 'task',
+			status: 'todo',
+			area: '[[Finans]]',
+		});
+		assert.equal(parsed?.kind, 'task');
+		assert.equal(parsed && parsed.kind === 'task' ? parsed.areaLink : undefined, 'Finans');
+
+		const items: ParaItem[] = [
+			{
+				kind: 'task',
+				status: 'todo',
+				pomodoros: 0,
+				spent: 0,
+				path: '0 Inbox/Tasks/Undecided.md',
+				basename: 'Undecided',
+				parent: '0 Inbox/Tasks',
+				mtime: now,
+				issues: [],
+			},
+			{
+				kind: 'task',
+				status: 'todo',
+				scheduled: '2026-12-26',
+				pomodoros: 0,
+				spent: 0,
+				path: '0 Inbox/Tasks/Dentist.md',
+				basename: 'Dentist',
+				parent: '0 Inbox/Tasks',
+				mtime: now,
+				issues: [],
+			},
+			{
+				kind: 'task',
+				status: 'todo',
+				areaLink: 'Finans',
+				pomodoros: 0,
+				spent: 0,
+				path: '2 Areas/Finans/Bills.md',
+				basename: 'Bills',
+				parent: '2 Areas/Finans',
+				mtime: now,
+				issues: [],
+			},
+		];
+
+		const snap = buildSnapshot(items, () => null);
+		const dentist = snap.tasks.find((t) => t.basename === 'Dentist')!;
+		const bills = snap.tasks.find((t) => t.basename === 'Bills')!;
+		const undecided = snap.tasks.find((t) => t.basename === 'Undecided')!;
+
+		assert.equal(isStandaloneTask(dentist), true);
+		assert.equal(isStandaloneTask(bills), true);
+		assert.equal(isStandaloneTask(undecided), false);
+		assert.deepEqual(
+			unassignedTasks(snap).map((t) => t.basename),
+			['Undecided'],
+		);
+		assert.equal(inboxCount(snap), 1);
+	});
+});
+
+describe('recurring tasks and subtasks', () => {
+	it('computes next occurrences including weekday skips and monthly clamping', () => {
+		assert.equal(nextOccurrenceISO('2026-12-25', 'daily'), '2026-12-26');
+		// 2026-12-25 is Friday -> weekdays jumps to Monday 2026-12-28
+		assert.equal(nextOccurrenceISO('2026-12-25', 'weekdays'), '2026-12-28');
+		assert.equal(nextOccurrenceISO('2026-12-25', 'weekly'), '2027-01-01');
+		assert.equal(nextOccurrenceISO('2026-12-25', 'biweekly'), '2027-01-08');
+		// Jan 31 clamped to Feb 28 on non-leap year 2027
+		assert.equal(nextOccurrenceISO('2027-01-31', 'monthly'), '2027-02-28');
+	});
+
+	it('parses Turkish repeat synonyms and resolves subtask progress', () => {
+		const now = 30 * DAY_MS;
+		const parsed = parseFrontmatter({
+			type: 'task',
+			status: 'todo',
+			repeat: 'aylık',
+			parent: '[[Launch]]',
+		});
+		assert.equal(parsed?.kind, 'task');
+		assert.equal(parsed && parsed.kind === 'task' ? parsed.repeat : undefined, 'monthly');
+		assert.equal(parsed && parsed.kind === 'task' ? parsed.parentLink : undefined, 'Launch');
+
+		const items: ParaItem[] = [
+			{
+				kind: 'task',
+				status: 'todo',
+				repeat: 'weekly',
+				pomodoros: 0,
+				spent: 0,
+				path: '1 Projects/P/Tasks/Parent.md',
+				basename: 'Parent',
+				parent: '1 Projects/P/Tasks',
+				mtime: now,
+				issues: [],
+			},
+			{
+				kind: 'task',
+				status: 'done',
+				parentLink: 'Parent',
+				pomodoros: 0,
+				spent: 0,
+				path: '1 Projects/P/Tasks/Sub1.md',
+				basename: 'Sub1',
+				parent: '1 Projects/P/Tasks',
+				mtime: now,
+				issues: [],
+			},
+			{
+				kind: 'task',
+				status: 'todo',
+				parentLink: 'Parent',
+				pomodoros: 0,
+				spent: 0,
+				path: '1 Projects/P/Tasks/Sub2.md',
+				basename: 'Sub2',
+				parent: '1 Projects/P/Tasks',
+				mtime: now,
+				issues: [],
+			},
+		];
+
+		const snap = buildSnapshot(items, (link) =>
+			link === 'Parent' ? '1 Projects/P/Tasks/Parent.md' : null,
+		);
+		assert.equal(subtasksOf(snap, '1 Projects/P/Tasks/Parent.md').length, 2);
+		assert.deepEqual(subtaskProgress(snap, '1 Projects/P/Tasks/Parent.md'), {
+			done: 1,
+			total: 2,
+			ratio: 0.5,
+		});
+		const sub2 = snap.tasks.find((t) => t.basename === 'Sub2')!;
+		assert.equal(isStandaloneTask(sub2), true);
+		assert.equal(unassignedTasks(snap).length, 0);
 	});
 });
 

@@ -5435,3 +5435,769 @@ html body .para-ui.para-ui.para-ui .is-hidden {
 	border-color: rgba(255, 90, 31, 0.48);
 	box-shadow: 0 10px 24px rgba(22, 22, 24, 0.1);
 }
+
+
+/* --------------------------------------------------------------------------
+ * Today Bento Cockpit (KPI strip, Next Focus, Project Progress, Priority Table)
+ * ------------------------------------------------------------------------ */
+
+.para-ui.para-ui.para-ui .para-kpi-strip {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 15px 16px;
+	text-align: left;
+	border-radius: 14px;
+	border: 1px solid var(--para-border);
+	background-color: var(--para-card);
+	color: var(--para-text);
+	cursor: pointer;
+	transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card:hover {
+	transform: translateY(-1px);
+	border-color: var(--para-border-strong);
+	background-color: var(--para-elevated);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured {
+	background: linear-gradient(155deg, #27272d 0%, #17171a 100%);
+	border-color: rgba(255, 90, 31, 0.35);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured:hover {
+	border-color: var(--para-accent);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-label-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	background-color: var(--para-elevated);
+	color: var(--para-muted);
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured .para-kpi-icon {
+	background-color: var(--para-accent-tint);
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--para-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	background-color: var(--para-elevated);
+	color: var(--para-muted);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-badge.para-kpi-badge-ok {
+	background-color: var(--para-ok-tint);
+	color: var(--para-ok);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-badge.para-kpi-badge-warn {
+	background-color: var(--para-accent-tint);
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-value-row {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-value {
+	font-size: 26px;
+	font-weight: 700;
+	letter-spacing: -0.025em;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-detail {
+	font-size: 12px;
+	color: var(--para-dim);
+}
+
+.para-ui.para-ui.para-ui .para-kpi-track {
+	width: 100%;
+	height: 5px;
+	border-radius: 999px;
+	background-color: var(--para-elevated);
+	overflow: hidden;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-fill {
+	height: 100%;
+	border-radius: 999px;
+	background-color: var(--para-muted);
+	transition: width 220ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured .para-kpi-fill {
+	background-color: var(--para-accent);
+}
+
+/* 2-column Bento grid */
+.para-ui.para-ui.para-ui .para-today-bento {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	gap: 14px;
+	margin-bottom: 14px;
+	align-items: start;
+}
+
+.para-ui.para-ui.para-ui .para-today-bento-left,
+.para-ui.para-ui.para-ui .para-today-bento-right {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-bento-card {
+	border-radius: 14px;
+	border: 1px solid var(--para-border);
+	background-color: var(--para-card);
+	padding: 16px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-title-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 7px;
+	background-color: var(--para-elevated);
+	color: var(--para-muted);
+}
+
+.para-ui.para-ui.para-ui .para-bento-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-title {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-bento-sub {
+	font-size: 12px;
+	color: var(--para-dim);
+	margin-top: 2px;
+}
+
+/* Next Focus Highlight Card */
+.para-ui.para-ui.para-ui .para-next-focus-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 16px 18px;
+	border-radius: 14px;
+	border: 1px solid var(--para-border-strong);
+	background-color: var(--para-elevated);
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-main {
+	min-width: 0;
+	flex: 1 1 auto;
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background-color: var(--para-card);
+	border: 1px solid var(--para-border);
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--para-muted);
+	margin-bottom: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-status-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background-color: var(--para-dim);
+	flex-shrink: 0;
+}
+
+.para-ui.para-ui.para-ui .para-status-dot.para-status-dot-ok {
+	background-color: var(--para-ok);
+}
+
+.para-ui.para-ui.para-ui .para-status-dot.para-status-dot-accent,
+.para-ui.para-ui.para-ui .para-status-dot.para-status-dot-warn {
+	background-color: var(--para-accent);
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-title {
+	display: block;
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--para-text);
+	text-align: left;
+	background: transparent;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 100%;
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-title:hover {
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-meta,
+.para-ui.para-ui.para-ui .para-next-focus-sub {
+	font-size: 12px;
+	color: var(--para-muted);
+	margin-top: 4px;
+}
+
+.para-ui.para-ui.para-ui .para-next-focus-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+/* Project Progress Split + Donut Ring */
+.para-ui.para-ui.para-ui .para-bento-proj-split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 144px;
+	gap: 16px;
+	align-items: center;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-bars {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-row {
+	display: grid;
+	grid-template-columns: minmax(84px, 118px) minmax(0, 1fr) 38px;
+	align-items: center;
+	gap: 10px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-info {
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-name {
+	display: block;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--para-text);
+	background: transparent;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 100%;
+	text-align: left;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-name:hover {
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-meta {
+	font-size: 11px;
+	color: var(--para-dim);
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-track {
+	height: 7px;
+	border-radius: 999px;
+	background-color: var(--para-elevated);
+	overflow: hidden;
+	min-width: 40px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-fill {
+	height: 100%;
+	border-radius: 999px;
+	background-color: var(--para-muted);
+	transition: width 220ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-fill.para-bento-proj-fill-primary {
+	background-color: var(--para-accent);
+}
+
+.para-ui.para-ui.para-ui .para-bento-proj-pct {
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--para-text);
+	text-align: right;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-panel {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 10px;
+	border-radius: 12px;
+	border: 1px solid var(--para-border);
+	background-color: var(--para-elevated);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-wrap {
+	position: relative;
+	width: 86px;
+	height: 86px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-svg {
+	width: 100%;
+	height: 100%;
+	transform: rotate(-90deg);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-bg {
+	fill: none;
+	stroke: var(--para-border-strong);
+	stroke-width: 8;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-fg {
+	fill: none;
+	stroke: var(--para-accent);
+	stroke-width: 8;
+	stroke-linecap: round;
+	transition: stroke-dashoffset 280ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-center {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	line-height: 1.05;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-pct {
+	font-size: 18px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-lbl {
+	font-size: 10px;
+	color: var(--para-dim);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-stats {
+	text-align: center;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-big {
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-sub {
+	font-size: 11px;
+	color: var(--para-muted);
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-due {
+	font-size: 10.5px;
+	font-weight: 600;
+	color: var(--para-dim);
+	margin-top: 3px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-ring-due.para-bento-ring-due-urgent {
+	color: var(--para-accent-soft);
+}
+
+/* Priority Table */
+.para-ui.para-ui.para-ui .para-bento-table-card {
+	margin-bottom: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-prio-table {
+	display: flex;
+	flex-direction: column;
+}
+
+.para-ui.para-ui.para-ui .para-prio-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(90px, 0.85fr) minmax(90px, 0.7fr) minmax(130px, 1fr);
+	align-items: center;
+	gap: 12px;
+	padding: 10px 4px;
+	border-top: 1px solid var(--para-border);
+}
+
+.para-ui.para-ui.para-ui .para-prio-row.para-prio-thead {
+	border-top: 0;
+	padding: 0 4px 8px;
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	color: var(--para-dim);
+}
+
+.para-ui.para-ui.para-ui .para-prio-col-task {
+	min-width: 0;
+}
+
+.para-ui.para-ui.para-ui .para-prio-col-proj {
+	font-size: 12.5px;
+	color: var(--para-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.para-ui.para-ui.para-ui .para-status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	background-color: var(--para-elevated);
+	color: var(--para-muted);
+	white-space: nowrap;
+}
+
+.para-ui.para-ui.para-ui .para-status-pill.para-status-pill-warn,
+.para-ui.para-ui.para-ui .para-status-pill.para-status-pill-accent {
+	background-color: var(--para-accent-tint);
+	color: var(--para-accent-soft);
+}
+
+.para-ui.para-ui.para-ui .para-status-pill.para-status-pill-warn .para-status-dot,
+.para-ui.para-ui.para-ui .para-status-pill.para-status-pill-accent .para-status-dot {
+	background-color: var(--para-accent);
+}
+
+.para-ui.para-ui.para-ui .para-prio-col-prog {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+/* Schedule card tweaks */
+.para-ui.para-ui.para-ui .para-bento-schedule .para-week-strip {
+	margin-bottom: 12px;
+}
+
+/* Responsive container rules */
+@container (max-width: 960px) {
+	.para-ui.para-ui.para-ui .para-kpi-strip {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.para-ui.para-ui.para-ui .para-today-bento {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@container (max-width: 640px) {
+	.para-ui.para-ui.para-ui .para-kpi-strip {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.para-ui.para-ui.para-ui .para-bento-proj-split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.para-ui.para-ui.para-ui .para-next-focus-card {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.para-ui.para-ui.para-ui .para-prio-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.para-ui.para-ui.para-ui .para-prio-row.para-prio-thead,
+	.para-ui.para-ui.para-ui .para-prio-col-proj,
+	.para-ui.para-ui.para-ui .para-prio-col-prog {
+		display: none;
+	}
+}
+
+/* Light theme overrides */
+.theme-light .para-ui.para-ui.para-ui .para-kpi-card,
+.theme-light .para-ui.para-ui.para-ui .para-bento-card {
+	background-color: #ffffff;
+	border-color: rgba(22, 22, 24, 0.09);
+	box-shadow: 0 2px 10px rgba(22, 22, 24, 0.04);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured {
+	background: linear-gradient(155deg, #242429 0%, #141417 100%);
+	color: #f4f4f1;
+	border-color: rgba(22, 22, 24, 0.2);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured .para-kpi-value,
+.theme-light .para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured .para-kpi-label {
+	color: #f4f4f1;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-kpi-card.para-kpi-card-featured .para-kpi-detail {
+	color: #b7b7c0;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-next-focus-card {
+	background-color: #f3f3f5;
+	border-color: rgba(22, 22, 24, 0.12);
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-bento-ring-panel {
+	background-color: #f6f6f8;
+	border-color: rgba(22, 22, 24, 0.08);
+}
+
+/* Shared Bento spacing helpers across Planner & Inbox */
+.para-ui.para-ui.para-ui div.para-kpi-card {
+	cursor: default;
+}
+
+.para-ui.para-ui.para-ui div.para-kpi-card:hover {
+	transform: none;
+}
+
+.para-ui.para-ui.para-ui .para-bento-week-card {
+	margin-bottom: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-week-card .para-week-strip {
+	margin-bottom: 0;
+}
+
+.para-ui.para-ui.para-ui .para-bento-section {
+	margin-top: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-bento-section .para-group-head {
+	margin-top: 0;
+}
+
+/* Flattened hairline Planner layout (no nested box soup) */
+.para-ui.para-ui.para-ui .para-planner-week-wrap {
+	margin-bottom: 14px;
+}
+
+.para-ui.para-ui.para-ui .para-planner-week-wrap .para-week-strip {
+	margin-bottom: 0;
+}
+
+.para-ui.para-ui.para-ui .para-planner-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 28px 16px;
+	text-align: center;
+	border: 1px dashed var(--para-border);
+	border-radius: 10px;
+	margin-top: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-planner-empty-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--para-text);
+}
+
+.para-ui.para-ui.para-ui .para-planner-empty-sub {
+	font-size: 12px;
+	color: var(--para-dim);
+	max-width: 260px;
+	margin-bottom: 6px;
+}
+
+.para-ui.para-ui.para-ui .para-buckets-list.para-buckets-flat {
+	gap: 0;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-row {
+	padding: 10px 4px;
+	border-top: 1px solid var(--para-border);
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-row.para-bucket-row-empty {
+	padding: 9px 6px;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-row.para-drop-active {
+	background-color: var(--para-accent-tint);
+	border-top-color: var(--para-accent);
+	border-radius: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-row-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-row-label {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.para-ui.para-ui.para-ui .para-bucket-drop-hint {
+	font-size: 11px;
+	color: var(--para-dim);
+	opacity: 0.7;
+}
+
+.para-ui.para-ui.para-ui .para-timeblock-inline {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px;
+	margin-top: 8px;
+	padding: 9px 11px;
+	border-radius: 10px;
+	background-color: var(--para-elevated);
+	border: 1px solid var(--para-border);
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.para-ui.para-ui.para-ui .para-timeblock-inline:hover {
+	border-color: var(--para-border-strong);
+}
+
+.para-ui.para-ui.para-ui .para-timeblock-inline.para-timeblock-doing {
+	border-color: rgba(255, 90, 31, 0.45);
+}
+
+.para-ui.para-ui.para-ui .para-timeblock-inline-time {
+	font-size: 11.5px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--para-muted);
+	white-space: nowrap;
+}
+
+.para-ui.para-ui.para-ui .para-timeblock-inline-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.theme-light .para-ui.para-ui.para-ui .para-timeblock-inline {
+	background-color: #f4f4f6;
+	border-color: rgba(22, 22, 24, 0.09);
+}
+
+/* Responsive adaptive vertical day pill strip */
+.para-ui.para-ui.para-ui .para-week-strip-clean {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	overflow: hidden;
+}
+
+.para-ui.para-ui.para-ui .para-day-pill-v {
+	flex: 0 0 64px;
+	width: 64px;
+	max-width: 64px;
+}

@@ -9,6 +9,7 @@ import {
 	placementIssues,
 	projectOf,
 	stuckProjects,
+	subtaskProgress,
 	tasksForDay,
 	wipState,
 	type ParaSnapshot,
@@ -24,10 +25,17 @@ import {
 } from '../../utils/dates';
 import { formatMinutes } from '../../utils/format';
 import { bindOpenFileHandlers } from '../../utils/openFile';
+import { RECURRENCE_LABELS } from '../../utils/recurrence';
 import { renderCaptureBar } from './captureBar';
 import { renderHeroClockWidget } from './clockWidget';
 import { renderDotWidgetStrip } from './dotWidgets';
 import { renderHero } from './hero';
+import {
+	renderNextFocusCard,
+	renderPriorityTableCard,
+	renderProjectProgressCard,
+	renderTodayKpiStrip,
+} from './todayBento';
 import { renderVerticalWeekStrip } from './weekStrip';
 
 export type TodaySubTab = 'agenda' | 'done' | 'attention';
@@ -80,13 +88,20 @@ export function renderTodayView(
 		},
 	});
 
-	// Canvas dot-matrix widget strip (inspired by doc/embed.html)
-	if (plugin.settings.showDotWidgets) {
-		renderDotWidgetStrip(parent, plugin, snap, selectedDay, today);
-	}
+	// 1. Top 4-card KPI strip (scannable real PARA metrics)
+	renderTodayKpiStrip(parent, plugin, snap, selectedDay, today);
 
-	// Full-width vertical pill week strip
-	renderVerticalWeekStrip(parent, {
+	// 2. Two-column Bento Cockpit: Left = Next Focus + Project Progress, Right = Week Strip + Agenda
+	const bento = parent.createDiv({ cls: 'para-today-bento' });
+	const leftCol = bento.createDiv({ cls: 'para-today-bento-left' });
+	const rightCol = bento.createDiv({ cls: 'para-today-bento-right' });
+
+	renderNextFocusCard(leftCol, plugin, snap, selectedDay, today);
+	renderProjectProgressCard(leftCol, plugin, snap, today);
+
+	// Right column card wrapping week strip + sub-tabs + agenda list
+	const scheduleCard = rightCol.createDiv({ cls: 'para-bento-card para-bento-schedule' });
+	renderVerticalWeekStrip(scheduleCard, {
 		snap,
 		today,
 		selectedDay,
@@ -94,7 +109,7 @@ export function renderTodayView(
 	});
 
 	// Underline sub-tabs (Agenda / Done / Attention) + right "+ Hızlı yakala"
-	const bar = parent.createDiv({ cls: 'para-subtabs-bar' });
+	const bar = scheduleCard.createDiv({ cls: 'para-subtabs-bar' });
 	const subtabs = bar.createDiv({
 		cls: 'para-subtabs',
 		attr: { role: 'tablist', 'aria-label': 'Gün görünümleri' },
@@ -137,7 +152,7 @@ export function renderTodayView(
 	addTaskBtn.addEventListener('click', () => plugin.openQuickCapture());
 
 	// Sub-tab content
-	const content = parent.createDiv({ cls: 'para-agenda-body' });
+	const content = scheduleCard.createDiv({ cls: 'para-agenda-body' });
 
 	if (subTab === 'attention') {
 		renderAttentionPanel(content, plugin, snap, today);
@@ -182,6 +197,14 @@ export function renderTodayView(
 				});
 			});
 		}
+	}
+
+	// 3. Bottom full-width priority table ("Öncelikli işler")
+	renderPriorityTableCard(parent, plugin, snap, today);
+
+	// 4. Optional live Dot-Matrix widget strip preserved below the bento cockpit
+	if (plugin.settings.showDotWidgets) {
+		renderDotWidgetStrip(parent, plugin, snap, selectedDay, today);
 	}
 
 	// Bottom dual-mode capture bar (Not / Görev)
@@ -290,6 +313,12 @@ function renderAgendaRow(
 
 	const subParts: string[] = [];
 	if (proj) subParts.push(proj.basename);
+	else if (task.areaLink) subParts.push(task.areaLink);
+	else subParts.push('Bağımsız');
+	if (task.repeat) subParts.push(`↻ ${RECURRENCE_LABELS[task.repeat]}`);
+	const subProg = subtaskProgress(snap, task.path);
+	if (subProg.total > 0) subParts.push(`${subProg.done}/${subProg.total} alt`);
+	if (task.parentLink) subParts.push(`↳ ${task.parentLink}`);
 	if (task.due) subParts.push(`Son ${task.due}`);
 	if (task.spent > 0) subParts.push(`${formatMinutes(task.spent)} odak`);
 	if (subParts.length > 0) {
